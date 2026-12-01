@@ -153,9 +153,46 @@ reliable-robotic-inspection-cell/
 
 ## Development Status
 
-**Current stage:** Project foundation and architecture definition.
+**Current stage:** Milestone 6 — Simulated overhead RGB-D camera, pinhole calibration & extrinsics, metric depth & back-projection, world-frame point-cloud reconstruction, non-AI geometric object localisation with failure detection, and vision-guided pick-and-place implemented and tested.
 
-Implementation, experimental results and benchmark figures will be added as they are completed and validated.
+### Implemented Capabilities (Milestones 1–6)
+
+- **3-DOF arm + parallel-jaw gripper model** (`simulation/models/inspection_cell.xml`): fixed base at `(-0.10, 0, 0.18)` m, `base_yaw_joint` (`±180°`, `kp=160`, `damping=5`), `shoulder_joint` (`±90°`, `kp=200`, `damping=4`), `elbow_joint` (`±120°`, `kp=140`, `damping=3`), `gravcomp="1"`, symmetric slide fingers (`left_finger_joint`, `right_finger_joint`, `0..0.045` m each) coupled via `gripper_tendon` + equality constraint and driven by `gripper_motor` (`kp=600`, `forcerange="-40 40"`, `0.0..0.090` m width), 3 dynamic test objects (`part_block`, `part_cylinder`, `part_small_block`) with `freejoint` and `condim="4"` contact friction, plus `overhead_rgbd_camera` (`pos="0.55 0.0 1.45"`, `quat="1 0 0 0"`, `fovy="52"`) and offscreen buffer `offwidth="1280" offheight="720"`.
+- **Configuration & model loader** (`src/manipulation/config.py`, `src/perception/camera_config.py`, `config/simulation.yaml`): centralised paths, arm/gripper/object metadata, controller tolerances, IK solver parameters, pick-and-place offsets, collision geom exclusions, and RGB-D `perception` parameters (`640x480`, depth `[0.10, 3.00]` m, `observe_arm_angles_deg: [90.0, -45.0, 60.0]`).
+- **Arm & gripper controllers** (`src/manipulation/controller.py`, `src/manipulation/gripper.py`): limit-checked, cosine-eased trajectory execution in SI units for the 3-DOF arm and symmetric parallel-jaw gripper.
+- **3D kinematics & collision checking** (`src/manipulation/kinematics.py`, `src/manipulation/collision_checker.py`): MuJoCo-backed 3D forward kinematics (`mj_forward`), DLS inverse kinematics (`mj_jacSite` + `np.linalg.solve`), 3D robot-table/self collision detection, and 3D workspace analysis (`src/manipulation/workspace.py`).
+- **Physical pick-and-place & independent verification** (`src/manipulation/pick_and_place.py`, `src/manipulation/objects.py`, `src/manipulation/verification.py`, `src/manipulation/fault_injection.py`): full approach -> descend -> grasp -> lift -> transport -> place -> release -> retreat execution, with independent physical grasp verification (`GRIPPER_CLOSED_EMPTY`, `OBJECT_CONTACTED`, `OBJECT_GRASPED`, `OBJECT_DROPPED`), placement verification (`PLACEMENT_SUCCESS`, `PLACEMENT_FAILED`, `PLACEMENT_UNCERTAIN`), and 5 reproducible fault scenarios.
+- **Overhead RGB-D perception & geometric localisation** (`src/perception/`): pinhole intrinsics (`CameraIntrinsics`), MuJoCo OpenGL-to-OpenCV optical extrinsics (`CameraExtrinsics`), metric depth conversion and validation (`depth.py`), persistent offscreen `RGBDCamera`, vectorized pixel-to-3D back-projection (`back_projection.py`), world-frame RGB-D point-cloud generation (`point_cloud.py`), non-AI `GeometricLocaliser` achieving `< 2 mm` localisation error across all three table parts, and explicit failure checks (`OUT_OF_VIEW`, `INVALID_DEPTH`, `OCCLUDED_OR_PARTIAL`, `DEPTH_DISCONTINUITY`).
+
+> **Note:** YOLO object detection, learned visual inspection, VLM task planning, ROS 2 integration, wrist camera, and automated retry/recovery policies are **not yet implemented** and belong to later milestones.
+
+### Quick Start (macOS / `.venv`)
+
+```bash
+# Run complete automated test suite (49 unit, integration, and system tests)
+# Note: offscreen MuJoCo rendering tests require an active macOS OpenGL/CGL context
+.venv/bin/python -m unittest discover -s tests -t . -v
+
+# Run Milestone 1-5 checks and demos (headless)
+.venv/bin/python scripts/check_model.py
+.venv/bin/python scripts/gripper_demo.py --headless
+.venv/bin/python scripts/pick_and_place_demo.py --headless
+.venv/bin/python scripts/fault_injection_demo.py
+
+# Run Milestone 6 RGB-D perception, calibration, point-cloud, localisation & vision-pick demos
+.venv/bin/python scripts/camera_rgb_demo.py
+.venv/bin/python scripts/camera_depth_demo.py
+.venv/bin/python scripts/camera_calibration_demo.py
+.venv/bin/python scripts/point_cloud_demo.py
+.venv/bin/python scripts/object_localisation_demo.py
+.venv/bin/python scripts/vision_guided_pick_demo.py --headless --object part_block
+
+# Launch interactive MuJoCo passive viewer (macOS requires mjpython; stays open until closed)
+.venv/bin/mjpython scripts/gripper_demo.py
+.venv/bin/mjpython scripts/pick_and_place_demo.py --object part_block
+.venv/bin/mjpython scripts/vision_guided_pick_demo.py --object part_block
+.venv/bin/mjpython scripts/fault_injection_demo.py --fault TRANSPORT_DROP
+```
 
 ## License
 

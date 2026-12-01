@@ -1,0 +1,274 @@
+
+<mujoco model="reliable_inspection_cell">
+
+    <compiler angle="radian" autolimits="true"/>
+    <option timestep="0.002" gravity="0 0 -9.81"/>
+
+    <visual>
+        <global offwidth="1280" offheight="720"/>
+        <headlight diffuse="0.8 0.8 0.8"
+                   ambient="0.3 0.3 0.3"/>
+    </visual>
+
+    <worldbody>
+
+        <!-- Lighting -->
+        <light pos="0 0 3" dir="0 0 -1"/>
+
+        <!-- Fixed overhead RGB-D camera observing the inspection table -->
+        <camera name="overhead_rgbd_camera"
+                pos="0.55 0.0 1.45"
+                quat="1 0 0 0"
+                fovy="52"/>
+
+        <!-- Ground -->
+        <geom name="ground"
+              type="plane"
+              size="3 3 0.1"
+              rgba="0.65 0.65 0.65 1"/>
+
+        <!-- Inspection table -->
+        <body name="inspection_table" pos="0.55 0 0.30">
+
+            <geom name="table_top"
+                  type="box"
+                  size="0.40 0.45 0.05"
+                  condim="4"
+                  friction="0.8 0.005 0.0001"
+                  rgba="0.35 0.35 0.38 1"/>
+
+            <!-- Four table legs (flush with ground z=0 to table underside z=0.25) -->
+            <geom name="table_leg_bl" type="box" pos="-0.32 -0.36 -0.15"
+                  size="0.04 0.04 0.15"/>
+
+            <geom name="table_leg_fl" type="box" pos="-0.32 0.36 -0.15"
+                  size="0.04 0.04 0.15"/>
+
+            <geom name="table_leg_br" type="box" pos="0.32 -0.36 -0.15"
+                  size="0.04 0.04 0.15"/>
+
+            <geom name="table_leg_fr" type="box" pos="0.32 0.36 -0.15"
+                  size="0.04 0.04 0.15"/>
+        </body>
+
+        <!-- Fixed robot base -->
+        <body name="robot_base" pos="-0.10 0 0.18">
+
+            <geom name="base_visual"
+                  type="cylinder"
+                  size="0.10 0.18"
+                  rgba="0.25 0.25 0.28 1"/>
+
+            <!-- Rotating yaw turret (vertical world Z axis) -->
+            <body name="yaw_turret" pos="0 0 0.18" gravcomp="1">
+
+                <joint name="base_yaw_joint"
+                       type="hinge"
+                       axis="0 0 1"
+                       range="-3.1416 3.1416"
+                       damping="5"/>
+
+                <!-- Visual shoulder riser column (non-colliding so shoulder pivot clears it) -->
+                <geom name="base_column"
+                      type="cylinder"
+                      pos="0 0 0.09"
+                      size="0.05 0.09"
+                      contype="0"
+                      conaffinity="0"
+                      rgba="0.30 0.30 0.34 1"/>
+
+                <!-- Upper arm (gravcomp compensates static gravity torque at position actuators) -->
+                <body name="upper_arm" pos="0 0 0.18" gravcomp="1">
+
+                    <joint name="shoulder_joint"
+                           type="hinge"
+                           axis="0 1 0"
+                           range="-1.5708 1.5708"
+                           damping="4"/>
+
+                    <geom name="upper_arm_link"
+                          type="capsule"
+                          fromto="0 0 0 0.45 0 0"
+                          size="0.045"
+                          rgba="0.15 0.40 0.85 1"/>
+
+                    <!-- Forearm -->
+                    <body name="forearm" pos="0.45 0 0" gravcomp="1">
+
+                        <joint name="elbow_joint"
+                               type="hinge"
+                               axis="0 1 0"
+                               range="-2.0944 2.0944"
+                               damping="3"/>
+
+                        <geom name="forearm_link"
+                              type="capsule"
+                              fromto="0 0 0 0.30 0 0"
+                              size="0.032"
+                              rgba="0.15 0.75 0.45 1"/>
+
+                        <!-- Parallel-jaw gripper mounted at end of forearm -->
+                        <body name="gripper_base" pos="0.30 0 0" gravcomp="1">
+
+                            <!-- Visual housing -->
+                            <geom name="gripper_palm_vis"
+                                  type="box"
+                                  pos="0.015 0 0"
+                                  size="0.017 0.056 0.020"
+                                  contype="0"
+                                  conaffinity="0"
+                                  rgba="0.20 0.22 0.26 1"/>
+
+                            <!-- Collision palm -->
+                            <geom name="gripper_palm"
+                                  type="box"
+                                  pos="0.015 0 0"
+                                  size="0.015 0.052 0.016"
+                                  rgba="0.20 0.22 0.26 0"/>
+
+                            <!-- End-effector grasp centre reference point (0.40 m from elbow) -->
+                            <site name="tool_tip"
+                                  pos="0.10 0 0"
+                                  size="0.015"
+                                  rgba="1 0.2 0.1 1"/>
+
+                            <!-- Left opposing finger -->
+                            <body name="left_finger" pos="0.03 0 0" gravcomp="1">
+                                <joint name="left_finger_joint"
+                                       type="slide"
+                                       axis="0 1 0"
+                                       range="0.0 0.045"
+                                       damping="8"/>
+                                <geom name="left_finger_vis"
+                                      type="box"
+                                      pos="0.040 0.012 0"
+                                      size="0.040 0.005 0.012"
+                                      contype="0"
+                                      conaffinity="0"
+                                      rgba="0.45 0.48 0.54 1"/>
+                                <geom name="left_finger_pad"
+                                      type="box"
+                                      pos="0.062 0.008 0"
+                                      size="0.020 0.008 0.012"
+                                      condim="4"
+                                      friction="1.2 0.01 0.001"
+                                      solref="0.008 1"
+                                      solimp="0.95 0.99 0.001"
+                                      rgba="0.85 0.55 0.15 1"/>
+                            </body>
+
+                            <!-- Right opposing finger -->
+                            <body name="right_finger" pos="0.03 0 0" gravcomp="1">
+                                <joint name="right_finger_joint"
+                                       type="slide"
+                                       axis="0 -1 0"
+                                       range="0.0 0.045"
+                                       damping="8"/>
+                                <geom name="right_finger_vis"
+                                      type="box"
+                                      pos="0.040 -0.012 0"
+                                      size="0.040 0.005 0.012"
+                                      contype="0"
+                                      conaffinity="0"
+                                      rgba="0.45 0.48 0.54 1"/>
+                                <geom name="right_finger_pad"
+                                      type="box"
+                                      pos="0.062 -0.008 0"
+                                      size="0.020 0.008 0.012"
+                                      condim="4"
+                                      friction="1.2 0.01 0.001"
+                                      solref="0.008 1"
+                                      solimp="0.95 0.99 0.001"
+                                      rgba="0.85 0.55 0.15 1"/>
+                            </body>
+                        </body>
+
+                    </body>
+                </body>
+            </body>
+        </body>
+
+        <!-- Dynamic inspection test objects resting on table_top (Z_surface = 0.35 m) -->
+        <body name="part_block" pos="0.52 0.16 0.375">
+            <freejoint name="part_block_joint"/>
+            <geom name="part_block_geom"
+                  type="box"
+                  size="0.025 0.020 0.025"
+                  mass="0.08"
+                  condim="4"
+                  friction="1.2 0.01 0.001"
+                  solref="0.008 1"
+                  solimp="0.95 0.99 0.001"
+                  rgba="0.85 0.25 0.22 1"/>
+        </body>
+
+        <body name="part_cylinder" pos="0.58 -0.18 0.380">
+            <freejoint name="part_cylinder_joint"/>
+            <geom name="part_cylinder_geom"
+                  type="cylinder"
+                  size="0.020 0.030"
+                  mass="0.10"
+                  condim="4"
+                  friction="1.2 0.01 0.001"
+                  solref="0.008 1"
+                  solimp="0.95 0.99 0.001"
+                  rgba="0.20 0.65 0.85 1"/>
+        </body>
+
+        <body name="part_small_block" pos="0.46 -0.02 0.368">
+            <freejoint name="part_small_block_joint"/>
+            <geom name="part_small_block_geom"
+                  type="box"
+                  size="0.018 0.016 0.018"
+                  mass="0.05"
+                  condim="4"
+                  friction="1.2 0.01 0.001"
+                  solref="0.008 1"
+                  solimp="0.95 0.99 0.001"
+                  rgba="0.90 0.78 0.20 1"/>
+        </body>
+
+    </worldbody>
+
+    <!-- Symmetric parallel-jaw tendon coupling (length = q_left + q_right = opening width) -->
+    <tendon>
+        <fixed name="gripper_tendon">
+            <joint joint="left_finger_joint" coef="1"/>
+            <joint joint="right_finger_joint" coef="1"/>
+        </fixed>
+    </tendon>
+
+    <!-- Equality constraint ensures symmetric finger centring under asymmetric contact -->
+    <equality>
+        <joint joint1="left_finger_joint"
+               joint2="right_finger_joint"
+               polycoef="0 1 0 0 0"/>
+    </equality>
+
+    <!-- Joint position controllers -->
+    <actuator>
+
+        <position name="base_yaw_motor"
+                  joint="base_yaw_joint"
+                  kp="160"
+                  ctrlrange="-3.1416 3.1416"/>
+
+        <position name="shoulder_motor"
+                  joint="shoulder_joint"
+                  kp="200"
+                  ctrlrange="-1.5708 1.5708"/>
+
+        <position name="elbow_motor"
+                  joint="elbow_joint"
+                  kp="140"
+                  ctrlrange="-2.0944 2.0944"/>
+
+        <position name="gripper_motor"
+                  tendon="gripper_tendon"
+                  kp="600"
+                  ctrlrange="0.0 0.090"
+                  forcerange="-40 40"/>
+
+    </actuator>
+
+</mujoco>

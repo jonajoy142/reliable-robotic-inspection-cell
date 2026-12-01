@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=65.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reliable-robotic-inspection-cell"
+version = "0.1.0"
+description = "Simulation-based vision-guided robotic inspection and manipulation foundation"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mujoco>=4.0.0",
+    "numpy>=2.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -36,3 +36,6 @@ data/
 # Logs and temporary outputs
 *.log
 *.tmp
+
+# Personal learning curriculum
+docs/learning/

@@ -8,7 +8,7 @@ Requirements are intentionally scoped to a simulation-based demonstrator. They w
 
 ## 2. System Boundary
 
-The system includes:
+The complete target system includes:
 
 - Simulation and sensor generation.
 - Object perception and 3D localisation.
@@ -19,6 +19,21 @@ The system includes:
 - Recovery, fault injection and experiment logging.
 
 The initial system does not include a mobile robot base or physical industrial hardware.
+
+### Current Implementation Status (Milestones 1–6)
+
+Currently implemented and verified in `src/manipulation/`, `src/perception/`, `src/verification/`, `scripts/`, `config/simulation.yaml`, and `tests/`:
+
+- **FR-001 (implemented):** Reproducible 3-DOF + parallel-jaw gripper inspection-cell simulation with three dynamic test objects and overhead RGB-D camera in MuJoCo (`simulation/models/inspection_cell.xml`), interactive `mjpython` viewer, smooth position control, 3D FK/IK, collision checking, and 3D workspace CSV/Matplotlib analysis.
+- **FR-002 (implemented):** Calibrated overhead RGB rendering (`640x480` `uint8`, `fovy=52°`) via persistent `mujoco.Renderer` (`src/perception/camera.py`, `scripts/camera_rgb_demo.py`).
+- **FR-003 (implemented):** Metric depth acquisition (`float32` metres), reversed-Z NDC conversion verification, finite/range sanitisation `[0.10, 3.00]` m, and separated visualisation colormapping (`src/perception/depth.py`, `scripts/camera_depth_demo.py`).
+- **FR-004 & FR-005 (geometric baseline implemented):** Multi-part visual identification via MuJoCo segmentation, OpenGL-to-OpenCV optical transform calibration (`T_world_camera`), vectorized 3D back-projection, world-frame point-cloud reconstruction, non-AI `GeometricLocaliser` (`0.6`–`1.6` mm measured error against ground truth across all three parts), and uncertainty/failure checks (`OUT_OF_VIEW`, `INVALID_DEPTH`, `OCCLUDED_OR_PARTIAL`, `DEPTH_DISCONTINUITY`). Learned ML detection/segmentation remains planned for Milestone 7.
+- **FR-009 (implemented with vision input):** Physical pick-and-place execution (`PickAndPlaceExecutor`) via contact and friction without object teleportation or fixed grasp attachments, operating either manually or from camera-derived 3D coordinates (`scripts/vision_guided_pick_demo.py`).
+- **FR-010 & FR-011 (simulation-state baseline):** Independent grasp (`GraspVerifier`) and placement (`PlacementVerifier`) verification using physical contact, height, proximity, and velocity evidence separate from command completion flags (visual inspection verification remains for subsequent milestones).
+- **FR-012 (manipulation & perception faults):** Reproducible manipulation faults (`MISSED_GRASP`, `INSUFFICIENT_CLOSURE`, `LOW_FRICTION_SLIP`, `TRANSPORT_DROP`, `WRONG_DESTINATION`) plus perception failure verification (out-of-view, occluded, invalid depth, error-threshold abort).
+- **NFR-002 / NFR-003 / NFR-007:** Modular `src/manipulation/`, `src/perception/`, and `src/verification/` packages separated from YAML configuration (`config/simulation.yaml`), automated 49-test suite (`tests/`), and documented setup/run commands.
+
+Learned object detection / visual condition inspection (`FR-006`), task planning/executive (`FR-007`–`FR-008`), autonomous recovery policies (`FR-013`), full benchmarking (`FR-014`), and wrist-camera integration (`FR-015`) remain planned for subsequent milestones.
 
 ## 3. Functional Requirements
 
