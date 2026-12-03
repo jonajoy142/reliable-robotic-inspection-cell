@@ -44,7 +44,7 @@ gripper:
   close_width_m: 0.0
   width_tolerance_m: 0.002
   velocity_tolerance_m_s: 0.005
-  default_move_duration_s: 0.8
+  default_move_duration_s: 0.2
   max_settle_steps: 600
   finger_length_m: 0.040
   finger_thickness_m: 0.016
@@ -79,9 +79,9 @@ pick_and_place:
   approach_height_m: 0.110
   lift_height_m: 0.140
   place_clearance_m: 0.006
-  move_duration_s: 1.2
-  grasp_settle_steps: 250
-  release_settle_steps: 350
+  move_duration_s: 0.7
+  grasp_settle_steps: 150
+  release_settle_steps: 200
   min_lift_gain_m: 0.060
   max_grasp_distance_m: 0.045
   min_grasped_width_m: 0.010
