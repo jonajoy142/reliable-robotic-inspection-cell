@@ -94,8 +94,8 @@ pick_and_place:
 
 perception:
   camera_name: overhead_rgbd_camera
-  width: 640
-  height: 480
+  width: 1280
+  height: 960
   depth_min_m: 0.10
   depth_max_m: 3.00
   point_cloud_stride: 2
