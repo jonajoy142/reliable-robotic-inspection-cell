@@ -30,6 +30,7 @@ class YOLOLocalisationResult:
 
     class_name: str
     confidence: float
+    mask: np.ndarray
     pixel_count: int
     valid_depth_count: int
     estimated_surface_world_m: np.ndarray | None
@@ -157,6 +158,7 @@ class YOLOLocaliser:
                     YOLOLocalisationResult(
                         class_name=detection.class_name,
                         confidence=detection.confidence,
+                        mask=mask,
                         pixel_count=pixel_count,
                         valid_depth_count=valid_depth_count,
                         estimated_surface_world_m=None,
@@ -183,6 +185,7 @@ class YOLOLocaliser:
                     YOLOLocalisationResult(
                         class_name=detection.class_name,
                         confidence=detection.confidence,
+                        mask=mask,
                         pixel_count=pixel_count,
                         valid_depth_count=valid_depth_count,
                         estimated_surface_world_m=None,
@@ -203,6 +206,7 @@ class YOLOLocaliser:
                     YOLOLocalisationResult(
                         class_name=detection.class_name,
                         confidence=detection.confidence,
+                        mask=mask,
                         pixel_count=pixel_count,
                         valid_depth_count=valid_depth_count,
                         estimated_surface_world_m=surface_position,
@@ -227,6 +231,7 @@ class YOLOLocaliser:
                 YOLOLocalisationResult(
                     class_name=detection.class_name,
                     confidence=detection.confidence,
+                    mask=mask,
                     pixel_count=pixel_count,
                     valid_depth_count=valid_depth_count,
                     estimated_surface_world_m=surface_position,

@@ -1,3 +1,16 @@
+
+sorting:
+  destinations:
+    PASS:
+      x_m: 0.28
+      y_m: 0.27
+    DEFECT:
+      x_m: 0.55
+      y_m: 0.27
+    UNCERTAIN:
+      x_m: 0.82
+      y_m: 0.27
+
 model:
   path: simulation/models/inspection_cell.xml
   end_effector_site: tool_tip
@@ -69,6 +82,27 @@ objects:
     body_name: part_small_block
     geom_name: part_small_block_geom
     joint_name: part_small_block_joint
+    grasp_z_offset_m: 0.010
+    half_height_m: 0.018
+    width_m: 0.032
+  part_block_2:
+    body_name: part_block_2
+    geom_name: part_block_2_geom
+    joint_name: part_block_2_joint
+    grasp_z_offset_m: 0.012
+    half_height_m: 0.025
+    width_m: 0.040
+  part_cylinder_2:
+    body_name: part_cylinder_2
+    geom_name: part_cylinder_2_geom
+    joint_name: part_cylinder_2_joint
+    grasp_z_offset_m: 0.008
+    half_height_m: 0.030
+    width_m: 0.040
+  part_small_block_2:
+    body_name: part_small_block_2
+    geom_name: part_small_block_2_geom
+    joint_name: part_small_block_2_joint
     grasp_z_offset_m: 0.010
     half_height_m: 0.018
     width_m: 0.032

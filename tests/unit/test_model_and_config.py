@@ -42,8 +42,8 @@ class TestModelAndConfig(unittest.TestCase):
     def test_xml_model_arm_gripper_and_object_topology(self) -> None:
         cfg = load_simulation_config()
         model, data = load_model(cfg.model.path)
-        # 3 arm joints + 2 gripper slide joints + 3 dynamic object freejoints = 8 joints
-        self.assertEqual(model.njnt, 8)
+        # 3 arm joints + 2 gripper slide joints + 6 dynamic object freejoints = 11 joints
+        self.assertEqual(model.njnt, 11)
         # 3 arm motors + 1 gripper tendon motor = 4 actuators
         self.assertEqual(model.nu, 4)
         self.assertGreaterEqual(model.nbody, 10)
@@ -72,7 +72,7 @@ class TestModelAndConfig(unittest.TestCase):
         gripper = GripperController(model, data, cfg.gripper)
         self.assertEqual(gripper.qpos_adrs, [3, 4])
         objects = ObjectManager(model, data, cfg.objects)
-        self.assertEqual(len(objects.specs), 3)
+        self.assertEqual(len(objects.specs), 6)
 
     def test_end_effector_site_lookup(self) -> None:
         cfg = load_simulation_config()
