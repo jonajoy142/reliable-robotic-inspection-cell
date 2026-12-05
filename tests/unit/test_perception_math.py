@@ -46,7 +46,7 @@ class TestPerceptionMath(unittest.TestCase):
 
     def test_perception_config_loaded(self) -> None:
         self.assertEqual(self.perc_cfg.camera_name, "overhead_rgbd_camera")
-        self.assertEqual((self.perc_cfg.width, self.perc_cfg.height), (640, 480))
+        self.assertEqual((self.perc_cfg.width, self.perc_cfg.height), (1280, 960))
         self.assertGreater(self.perc_cfg.depth_max_m, self.perc_cfg.depth_min_m)
         self.assertEqual(len(self.perc_cfg.observe_arm_angles_deg), 3)
 

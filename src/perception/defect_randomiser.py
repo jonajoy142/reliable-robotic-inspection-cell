@@ -105,6 +105,47 @@ ALL_WORLD_DEFECT_SPECS: tuple[ComponentDefectSpec, ...] = COMPONENT_DEFECT_SPECS
 )
 
 
+def free_joint_addresses(model: mujoco.MjModel, body_name: str) -> tuple[int, int]:
+    """Return ``(qposadr, dofadr)`` for a dynamic body's freejoint."""
+    body_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, body_name)
+    if body_id < 0:
+        raise ValueError(f"Could not find body: {body_name}")
+    joint_start = model.body_jntadr[body_id]
+    joint_count = model.body_jntnum[body_id]
+    free_joint_id = next(
+        (
+            jid
+            for jid in range(joint_start, joint_start + joint_count)
+            if model.jnt_type[jid] == mujoco.mjtJoint.mjJNT_FREE
+        ),
+        -1,
+    )
+    if free_joint_id < 0:
+        raise ValueError(f"{body_name} must have a free joint")
+    return int(model.jnt_qposadr[free_joint_id]), int(model.jnt_dofadr[free_joint_id])
+
+
+def set_body_free_pose(
+    model: mujoco.MjModel,
+    data: mujoco.MjData,
+    body_name: str,
+    pos_xyz: tuple[float, float, float],
+    yaw_rad: float = 0.0,
+) -> None:
+    """Set a dynamic body's upright `(x, y, z, yaw)` pose and zero velocity."""
+    qadr, dadr = free_joint_addresses(model, body_name)
+    data.qpos[qadr : qadr + 7] = [
+        float(pos_xyz[0]),
+        float(pos_xyz[1]),
+        float(pos_xyz[2]),
+        math.cos(0.5 * yaw_rad),
+        0.0,
+        0.0,
+        math.sin(0.5 * yaw_rad),
+    ]
+    data.qvel[dadr : dadr + 6] = 0.0
+
+
 def _z_quat(angle_rad: float) -> np.ndarray:
     return np.array(
         [math.cos(0.5 * angle_rad), 0.0, 0.0, math.sin(0.5 * angle_rad)],

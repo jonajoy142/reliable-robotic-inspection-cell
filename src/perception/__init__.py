@@ -14,6 +14,8 @@ from perception.defect_randomiser import (
     DEFECT_SHAPES,
     ComponentDefectSpec,
     apply_random_defect,
+    free_joint_addresses,
+    set_body_free_pose,
 )
 from perception.depth import (
     depth_to_colormap,
@@ -48,10 +50,12 @@ __all__ = [
     "backproject_pixels",
     "backproject_to_world",
     "depth_to_colormap",
+    "free_joint_addresses",
     "generate_point_cloud",
     "get_clip_planes_m",
     "load_perception_config",
     "ndc_to_metric_depth",
     "plot_point_cloud",
     "sanitize_metric_depth",
+    "set_body_free_pose",
 ]

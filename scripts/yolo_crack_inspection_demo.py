@@ -25,59 +25,13 @@ from manipulation import (
     load_simulation_config,
 )
 from perception import RGBDCamera, load_perception_config
-from perception.crack_inspector import CrackInspector
+from perception.crack_inspector import CrackInspector, extract_component_crop
 
 
 YOLO_WEIGHTS = (
     ROOT_DIR
     / "runs/segment/runs/segment/inspection_v1/weights/best.pt"
 )
-
-
-def extract_component_crop(
-    image_rgb: np.ndarray,
-    mask: np.ndarray,
-    padding_scale: float = 1.5,
-) -> np.ndarray:
-    """Extract a padded square crop without removing scratch pixels."""
-
-    mask = np.asarray(mask) > 0.5
-
-    if mask.shape != image_rgb.shape[:2]:
-        mask = cv2.resize(
-            mask.astype(np.uint8),
-            (image_rgb.shape[1], image_rgb.shape[0]),
-            interpolation=cv2.INTER_NEAREST,
-        ).astype(bool)
-
-    ys, xs = np.where(mask)
-
-    if len(xs) < 25:
-        raise ValueError("YOLO mask is empty or too small")
-
-    x_min, x_max = xs.min(), xs.max()
-    y_min, y_max = ys.min(), ys.max()
-
-    width = x_max - x_min + 1
-    height = y_max - y_min + 1
-
-    side = int(max(width, height) * padding_scale)
-    center_x = (x_min + x_max) // 2
-    center_y = (y_min + y_max) // 2
-
-    half = side // 2
-
-    x1 = max(0, center_x - half)
-    y1 = max(0, center_y - half)
-    x2 = min(image_rgb.shape[1], center_x + half)
-    y2 = min(image_rgb.shape[0], center_y + half)
-
-    crop = image_rgb[y1:y2, x1:x2]
-
-    if crop.size == 0:
-        raise ValueError("Extracted component crop is empty")
-
-    return crop
 
 
 

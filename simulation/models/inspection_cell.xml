@@ -424,26 +424,26 @@
         <!-- Physical sorting bins: table surface acts as the floor (3-slot capacity each) -->
 
         <!-- PASS BIN - GREEN -->
-        <body name="pass_bin" pos="0.27 0.30 0">
+        <body name="pass_bin" pos="0.27 0.305 0">
             <geom name="pass_bin_left"
-                  type="box" pos="-0.075 0 0.385"
-                  size="0.01 0.13 0.035"
+                  type="box" pos="-0.075 0 0.373"
+                  size="0.01 0.145 0.023"
                   rgba="0.15 0.65 0.20 1"/>
             <geom name="pass_bin_right"
-                  type="box" pos="0.075 0 0.385"
-                  size="0.01 0.13 0.035"
+                  type="box" pos="0.075 0 0.373"
+                  size="0.01 0.145 0.023"
                   rgba="0.15 0.65 0.20 1"/>
             <geom name="pass_bin_front"
-                  type="box" pos="0 -0.12 0.385"
-                  size="0.075 0.01 0.035"
+                  type="box" pos="0 -0.135 0.373"
+                  size="0.075 0.01 0.023"
                   rgba="0.15 0.65 0.20 1"/>
             <geom name="pass_bin_back"
-                  type="box" pos="0 0.12 0.385"
-                  size="0.075 0.01 0.035"
+                  type="box" pos="0 0.135 0.373"
+                  size="0.075 0.01 0.023"
                   rgba="0.15 0.65 0.20 1"/>
             <geom name="pass_bin_label"
                   type="box"
-                  pos="0 0.12 0.421"
+                  pos="0 0.135 0.397"
                   size="0.07 0.025 0.001"
                   material="pass_material"
                   contype="0"
@@ -451,26 +451,26 @@
         </body>
 
         <!-- DEFECT BIN - RED -->
-        <body name="defect_bin" pos="0.45 0.30 0">
+        <body name="defect_bin" pos="0.45 0.305 0">
             <geom name="defect_bin_left"
-                  type="box" pos="-0.075 0 0.385"
-                  size="0.01 0.13 0.035"
+                  type="box" pos="-0.075 0 0.373"
+                  size="0.01 0.145 0.023"
                   rgba="0.80 0.12 0.12 1"/>
             <geom name="defect_bin_right"
-                  type="box" pos="0.075 0 0.385"
-                  size="0.01 0.13 0.035"
+                  type="box" pos="0.075 0 0.373"
+                  size="0.01 0.145 0.023"
                   rgba="0.80 0.12 0.12 1"/>
             <geom name="defect_bin_front"
-                  type="box" pos="0 -0.12 0.385"
-                  size="0.075 0.01 0.035"
+                  type="box" pos="0 -0.135 0.373"
+                  size="0.075 0.01 0.023"
                   rgba="0.80 0.12 0.12 1"/>
             <geom name="defect_bin_back"
-                  type="box" pos="0 0.12 0.385"
-                  size="0.075 0.01 0.035"
+                  type="box" pos="0 0.135 0.373"
+                  size="0.075 0.01 0.023"
                   rgba="0.80 0.12 0.12 1"/>
             <geom name="defect_bin_label"
                   type="box"
-                  pos="0 0.12 0.421"
+                  pos="0 0.135 0.397"
                   size="0.07 0.025 0.001"
                   material="defect_material"
                   contype="0"
@@ -478,26 +478,26 @@
         </body>
 
         <!-- UNCERTAIN BIN - YELLOW -->
-        <body name="uncertain_bin" pos="0.63 0.30 0">
+        <body name="uncertain_bin" pos="0.63 0.305 0">
             <geom name="uncertain_bin_left"
-                  type="box" pos="-0.075 0 0.385"
-                  size="0.01 0.13 0.035"
+                  type="box" pos="-0.075 0 0.373"
+                  size="0.01 0.145 0.023"
                   rgba="0.90 0.72 0.10 1"/>
             <geom name="uncertain_bin_right"
-                  type="box" pos="0.075 0 0.385"
-                  size="0.01 0.13 0.035"
+                  type="box" pos="0.075 0 0.373"
+                  size="0.01 0.145 0.023"
                   rgba="0.90 0.72 0.10 1"/>
             <geom name="uncertain_bin_front"
-                  type="box" pos="0 -0.12 0.385"
-                  size="0.075 0.01 0.035"
+                  type="box" pos="0 -0.135 0.373"
+                  size="0.075 0.01 0.023"
                   rgba="0.90 0.72 0.10 1"/>
             <geom name="uncertain_bin_back"
-                  type="box" pos="0 0.12 0.385"
-                  size="0.075 0.01 0.035"
+                  type="box" pos="0 0.135 0.373"
+                  size="0.075 0.01 0.023"
                   rgba="0.90 0.72 0.10 1"/>
             <geom name="uncertain_bin_label"
                   type="box"
-                  pos="0 0.12 0.421"
+                  pos="0 0.135 0.397"
                   size="0.075 0.025 0.001"
                   material="uncertain_material"
                   contype="0"

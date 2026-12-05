@@ -32,6 +32,7 @@ from perception import (  # noqa: E402
     RGBDCamera,
     apply_random_defect,
     load_perception_config,
+    set_body_free_pose,
 )
 
 logger = logging.getLogger(__name__)
@@ -52,26 +53,6 @@ YAW_RANGE = (-np.pi, np.pi)
 MIN_SEPARATION_M = 0.09
 
 
-def _free_joint_qadr_dadr(model: mujoco.MjModel, body_name: str) -> tuple[int, int]:
-    """Return `(qposadr, dofadr)` for a body's freejoint."""
-    body_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, body_name)
-    if body_id < 0:
-        raise ValueError(f"Could not find body: {body_name}")
-    joint_start = model.body_jntadr[body_id]
-    joint_count = model.body_jntnum[body_id]
-    free_joint_id = next(
-        (
-            jid
-            for jid in range(joint_start, joint_start + joint_count)
-            if model.jnt_type[jid] == mujoco.mjtJoint.mjJNT_FREE
-        ),
-        -1,
-    )
-    if free_joint_id < 0:
-        raise ValueError(f"{body_name} must have a free joint")
-    return int(model.jnt_qposadr[free_joint_id]), int(model.jnt_dofadr[free_joint_id])
-
-
 def park_extra_bodies(model: mujoco.MjModel, data: mujoco.MjData) -> None:
     """Move secondary world parts off-table so single-instance crops stay unoccluded."""
     primary_bodies = {spec.body_name for spec in COMPONENT_DEFECT_SPECS}
@@ -79,9 +60,13 @@ def park_extra_bodies(model: mujoco.MjModel, data: mujoco.MjData) -> None:
         spec for spec in ALL_WORLD_DEFECT_SPECS if spec.body_name not in primary_bodies
     ]
     for idx, spec in enumerate(extra_specs):
-        qadr, dadr = _free_joint_qadr_dadr(model, spec.body_name)
-        data.qpos[qadr : qadr + 7] = [-1.2 - 0.25 * idx, -1.2, spec.center_z_m, 1.0, 0.0, 0.0, 0.0]
-        data.qvel[dadr : dadr + 6] = 0.0
+        set_body_free_pose(
+            model,
+            data,
+            spec.body_name,
+            (-1.2 - 0.25 * idx, -1.2, spec.center_z_m),
+            0.0,
+        )
     mujoco.mj_forward(model, data)
 
 
@@ -94,8 +79,6 @@ def randomise_all_components(
     placed_xy: list[tuple[float, float]] = []
 
     for comp in COMPONENT_DEFECT_SPECS:
-        qadr, dadr = _free_joint_qadr_dadr(model, comp.body_name)
-
         for _ in range(200):
             x = float(rng.uniform(*X_RANGE))
             y = float(rng.uniform(*Y_RANGE))
@@ -106,16 +89,7 @@ def randomise_all_components(
 
         placed_xy.append((x, y))
         yaw = float(rng.uniform(*YAW_RANGE))
-        data.qpos[qadr : qadr + 7] = [
-            x,
-            y,
-            comp.center_z_m,
-            np.cos(yaw / 2.0),
-            0.0,
-            0.0,
-            np.sin(yaw / 2.0),
-        ]
-        data.qvel[dadr : dadr + 6] = 0.0
+        set_body_free_pose(model, data, comp.body_name, (x, y, comp.center_z_m), yaw)
 
     mujoco.mj_forward(model, data)
 

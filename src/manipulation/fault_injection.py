@@ -28,7 +28,7 @@ class FaultConfig:
     """Parameters governing a single reproducible fault injection trial."""
 
     fault_type: FaultType = FaultType.NONE
-    grasp_xy_offset_m: tuple[float, float] = (0.0, 0.08)
+    grasp_xy_offset_m: tuple[float, float] = (0.0, -0.08)
     insufficient_close_width_m: float = 0.065
     low_friction_coeff: float = 0.02
     wrong_destination_offset_xy_m: tuple[float, float] = (0.12, -0.10)

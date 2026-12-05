@@ -119,7 +119,7 @@ pick_and_place:
   min_lift_gain_m: 0.060
   max_grasp_distance_m: 0.045
   min_grasped_width_m: 0.010
-  placement_xy_tolerance_m: 0.030
+  placement_xy_tolerance_m: 0.035
   placement_z_tolerance_m: 0.015
   settled_speed_tolerance_m_s: 0.030
   default_target_object: part_block
@@ -167,6 +167,18 @@ collision:
     - table_leg_fr
     - table_leg_bl
     - table_leg_br
+    - pass_bin_left
+    - pass_bin_right
+    - pass_bin_front
+    - pass_bin_back
+    - defect_bin_left
+    - defect_bin_right
+    - defect_bin_front
+    - defect_bin_back
+    - uncertain_bin_left
+    - uncertain_bin_right
+    - uncertain_bin_front
+    - uncertain_bin_back
   excluded_pairs:
     - "base_column (contype=0, conaffinity=0): purely visual shoulder riser rotating with yaw_turret"
     - "gripper_palm_vis, left_finger_vis, right_finger_vis (contype=0, conaffinity=0): purely visual gripper housings"

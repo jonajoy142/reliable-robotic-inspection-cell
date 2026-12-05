@@ -1,4 +1,4 @@
-"""Independent verification interfaces re-exported for milestone integration."""
+"""Independent verification interfaces and sorting safety policies."""
 
 from manipulation.verification import (
     GraspState,
@@ -8,12 +8,26 @@ from manipulation.verification import (
     PlacementVerificationResult,
     PlacementVerifier,
 )
+from verification.policy import (
+    BIN_CENTERS_XY,
+    BIN_NAMES,
+    BIN_SLOT_OFFSETS,
+    allocate_bin_slot,
+    enforce_inspection_safety_policy,
+    resolve_sort_destination,
+)
 
 __all__ = [
+    "BIN_CENTERS_XY",
+    "BIN_NAMES",
+    "BIN_SLOT_OFFSETS",
     "GraspState",
     "GraspVerificationResult",
     "GraspVerifier",
     "PlacementOutcome",
     "PlacementVerificationResult",
     "PlacementVerifier",
+    "allocate_bin_slot",
+    "enforce_inspection_safety_policy",
+    "resolve_sort_destination",
 ]
