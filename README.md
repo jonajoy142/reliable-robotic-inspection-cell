@@ -1,191 +1,137 @@
-# Reliable Vision-Guided Robotic Inspection and Manipulation
+# Reliable Vision-Guided Robotic Inspection and Manipulation Cell
 
-<p align="center">
-  <strong>Simulation-Based Physical AI | Robotics | Computer Vision | Reliability Engineering</strong>
-</p>
-
-<p align="center">
-  <em>Building a robot that can perceive, inspect, manipulate, verify, and recover.</em>
-</p>
+Today, this repository implements a MuJoCo-simulated vision-guided inspection and sorting cell with RGB-D perception, `YOLO11n-seg` 3D localisation, synthetic `CrackCNN` defect routing, physical grasp/placement verification, and bounded recovery. Looking forward, the project evolves this testbed into **calibration-aware, vision-guided precision positioning**, quantifying error budgets and reference-marker degradation monitoring before hardware deployment.
 
 ---
 
-## Overview
+## Status
 
-Reliable Vision-Guided Robotic Inspection and Manipulation is a simulation-based robotics engineering project focused on developing an autonomous inspection cell for industrial components.
+- **Domain:** **Simulation only** (MuJoCo physics `dt = 0.002 s`; no physical robot validation exists yet).
+- **Automated Tests:** **`65` passing** via `unittest` (`43` unit, `16` integration, `6` system on commit `c57b89f`; macOS offscreen `RGBDCamera` tests require an active OpenGL/CGL context).
+- **Milestones:** Last fully completed milestone is **`M12.1`** (`21b256a`, annotated tag `m12.1`). **`M12.2` is Partially Complete** at `HEAD` (`c57b89f`): engineering fixes and `4` regression tests are merged, while repeat-seed `YOLO`/`mps` determinism testing, the standalone failure-analysis note, and the calibration-monitoring literature check remain open.
 
-The system integrates RGB-D perception, 3D object localisation, visual inspection, task-level AI planning, and robotic manipulation.
+---
 
-Beyond executing predefined actions, the system is designed to independently verify whether intended physical tasks have succeeded and handle failures through controlled re-observation, recovery, or safe termination.
+## Implemented Capabilities
 
-The project uses a modular architecture to investigate reliability across the complete perception-to-action pipeline.
+| Capability | Evidence | Status |
+|---|---|---|
+| 3-DOF + yaw arm, parallel-jaw gripper, 6 dynamic parts, 3 sorting bins | `simulation/models/inspection_cell.xml`, `config/simulation.yaml`, `tests/unit/test_model_and_config.py` | Implemented (Sim) |
+| Forward kinematics, DLS inverse kinematics, cosine trajectory control | `src/manipulation/kinematics.py`, `controller.py`, `tests/unit/test_kinematics.py`, `tests/integration/test_controller_execution.py` | Implemented (Sim) |
+| Collision checking (contact buffer, capsule-box, planning clearance margin) & workspace grid | `src/manipulation/collision_checker.py`, `workspace.py`, `benchmarks/workspace_analysis.csv`, `tests/unit/test_collision_checker.py` | Implemented (Sim) |
+| Calibrated overhead RGB-D (`1280 x 960`) & pinhole 3D back-projection | `src/perception/camera.py`, `calibration.py`, `transforms.py`, `depth.py`, `back_projection.py`, `tests/unit/test_perception_math.py` | Implemented (Sim) |
+| Geometric non-AI localiser & `YOLO11n-seg` 3D part localisation (`mps`) | `src/perception/localisation.py`, `yolo_localisation.py`, `runs/segment/runs/segment/inspection_v1/weights/best.pt` | Implemented (Sim) |
+| Synthetic crack randomiser & `CrackCNN` defect routing (`PASS`/`DEFECT`/`UNCERTAIN`) | `src/perception/defect_randomiser.py`, `crack_inspector.py`, `models/crack_classifier/best.pt` | Implemented (Sim only) |
+| Independent grasp/placement verifiers, camera validation, safety quarantine, JSON/CSV records | `src/manipulation/verification.py`, `src/inspection/`, `src/verification/policy.py`, `tests/unit/test_inspection_and_verification.py` | Implemented (Sim) |
+| 4 perception + 5 manipulation fault injectors & bounded recovery runner (`baseline` vs `proposed`) | `src/recovery/`, `src/manipulation/fault_injection.py`, `src/application/inspection_cell.py`, `tests/integration/test_m11_fault_recovery.py` | Implemented (Sim) |
+| Adaptive approach width & collision-aware bin placement (`proposed` mode) + 10-seed benchmark | `c57b89f`, `tests/unit/test_m12_2_reliability_improvements.py`, `experiments/run_reliability_experiments.py`, `tools/wilson_ci.py` | Partial (`M12.2`) |
+| ROS 2 wrapper (`interfaces/`, `launch/`), C++ module, CI, physical robot, LLM/VLM controller | Empty `interfaces/`, `launch/`, `.github/workflows/`, `src/task_planning/__init__.py` | Not found / Planned |
 
-## Problem Statement
+---
 
-Vision-guided robotic systems must coordinate several interdependent capabilities:
+## Measured Simulation Results (`10` Seeds, `140` Trials)
 
-- Recognising and segmenting objects from camera observations.
-- Estimating object positions in three-dimensional space.
-- Assessing the condition of inspected components.
-- Selecting appropriate task-level actions.
-- Executing manipulation tasks.
-- Verifying whether the intended physical outcome occurred.
+Exact counts from `benchmarks/reliability_results.json` and `benchmarks/reliability_summary.csv` at `HEAD` (`c57b89f`), with 95% Wilson confidence intervals computed via `tools/wilson_ci.py` (historical `m12.1` commit `21b256a` rates shown where `M12.2` code changed outcomes). Note that `10`-trial conditions carry wide binomial intervals.
 
-Failures can arise from perception errors, inaccurate localisation, object movement, unsuccessful grasps, or incorrect placement.
+| Scenario | Mode | `k / N` (`c57b89f`) | Task Rate (`95% Wilson CI`) | Recovery `k / N` (`95% Wilson CI`) | `m12.1` Ref (`21b256a`) |
+|---|---|---:|---|---|---:|
+| `nominal_randomised` | `baseline` | `59/60` | `98.333%` (`[91.145%, 99.705%]`) | `N/A` | `59/60` (`98.333%`) |
+| `nominal_randomised` | `proposed` | `60/60` | `100.000%` (`[93.983%, 100.000%]`) | `N/A` | `59/60` (`98.333%`) |
+| `false_positive_bin` | `baseline` | `48/60` | `80.000%` (`[68.218%, 88.171%]`) | `N/A` | `46/60` (`76.667%`) |
+| `false_positive_bin` | `proposed` | `60/60` | `100.000%` (`[93.983%, 100.000%]`) | `N/A` | `59/60` (`98.333%`) |
+| `missed_detection` | `baseline` | `49/60` | `81.667%` (`[70.080%, 89.442%]`) | `N/A` | `49/60` (`81.667%`) |
+| `missed_detection` | `proposed` | `60/60` | `100.000%` (`[93.983%, 100.000%]`) | `10/10` (`100.000% [72.247%, 100.000%]`) | `59/60` (`98.333%`) |
+| `localisation_offset` | `baseline` | `0/10` | `0.000%` (`[0.000%, 27.753%]`) | `N/A` | `0/10` (`0.000%`) |
+| `localisation_offset` | `proposed` | `10/10` | `100.000%` (`[72.247%, 100.000%]`) | `10/10` (`100.000% [72.247%, 100.000%]`) | `10/10` (`100.000%`) |
+| `low_friction_slip` | `baseline` | `0/10` | `0.000%` (`[0.000%, 27.753%]`) | `N/A` | `0/10` (`0.000%`) |
+| `low_friction_slip` | `proposed` | `6/10` | `60.000%` (`[31.267%, 83.182%]`) | `6/10` (`60.000% [31.267%, 83.182%]`) | `5/10` (`50.000%`) |
+| `persistent_missed_grasp` | `baseline` | `0/10` | `0.000%` (`[0.000%, 27.753%]`) | `N/A` | `0/10` (`0.000%`) |
+| `persistent_missed_grasp` | `proposed` | `0/10` | `0.000%` (`[0.000%, 27.753%]`) | `0/10` (`0.000% [0.000%, 27.753%]`) | `0/10` (`0.000%`) |
+| `uncertain_glare` | `baseline` | `10/10` | `100.000%` (`[72.247%, 100.000%]`) | `N/A` (`0` false `PASS`) | `10/10` (`100.000%`) |
+| `uncertain_glare` | `proposed` | `10/10` | `100.000%` (`[72.247%, 100.000%]`) | `N/A` (`0` false `PASS`) | `10/10` (`100.000%`) |
 
-A command reporting successful execution does not necessarily mean that the intended physical task was completed.
+- **Verified cause of `false_positive_bin` `baseline` change (`46/60 -> 48/60`):** Comparing per-seed JSON records shows `raw_07_small_block` (`seed=7`) and `raw_07_cylinder` (`seed=47`) had identical detected coordinates in both runs. In `c57b89f`, `PickAndPlaceExecutor` added an unconditional vertical retreat after `PLACE_DESCEND` failure (`src/manipulation/pick_and_place.py`), which cleared the arm above `pass_bin` after the prior `raw_05`/`raw_06` tracking abort rather than grazing `pass_bin_right` on the next pick.
+- **Standalone perception metrics:** `TODO: confirm` — held-out `test`-split metrics quoted in older learning docs lack a saved JSON/CSV evaluation artifact (`runs/segment/.../results.csv` logs `val` metrics only).
 
-This project investigates how independent state verification and fault-aware recovery can improve the reliability of vision-guided robotic inspection and manipulation.
+---
 
-## Engineering Question
+## Known Limitations
 
-**Can independent visual state verification and fault-aware recovery improve the reliability of vision-guided robotic inspection and manipulation under perception and execution disturbances?**
+- **Low-friction slip limits (`6/10` in `proposed`):** In `benchmarks/reliability_results.json`, `seeds 27, 47, 57, 97` remain unrecoverable under the 3-DOF + yaw cell (`seed=27` rests `1.6 cm` from `uncertain_bin_front`, `seed=47` exits `task_bounds`, `seed=57` drops directly inside `defect_bin`, `seed=97` exits `0.850 m` reach) and halt via `FAILED_SAFE_STOP`.
+- **`M12.1` `uncertain_bin` overhang & nominal placement (`seed=57`):** `baseline` still fails `59/60` on `seed=57` due to `forearm_link` grazing `uncertain_bin_left`/`defect_bin_right` at slot `(0.630, 0.365) m`; `c57b89f` mitigates this in `proposed` via inner-slot fallback (`(0.630, 0.245)`), while formal repeat-seed determinism testing remains open in `M12.2`.
+- **Unvalidated synthetic data & physics models:** `YOLO11n-seg`, `CrackCNN`, camera depth noise, and contact friction (`mu=0.020`) are synthetic MuJoCo models, never calibrated or validated against physical hardware or real surface defects.
 
-## Project Objectives
+---
 
-1. Develop an RGB-D-based perception pipeline for object detection and 3D localisation.
-2. Implement visual inspection of industrial components.
-3. Integrate constrained vision-language task selection.
-4. Execute robotic pick-and-place operations in simulation.
-5. Implement independent grasp and placement verification.
-6. Develop fault-aware recovery and safe-abort mechanisms.
-7. Evaluate system reliability through reproducible fault-injection experiments.
+## Project Direction
 
-## Proposed System Architecture
+Future milestones shift focus from multi-bin sorting to **calibration-aware vision-guided precision positioning**: picking a generic machined bracket and placing it onto a fixture across controlled clearances (`M13`), quantifying how hand-eye calibration residual, camera drift, depth noise, pose error, and kinematics contribute to failure (`M14`), validating camera-shift measurement on physical imagery (`M14.5`), comparing pose estimators (`M15`), and adding deterministic reference-marker monitoring (`M16`), ROS 2/C++/CI (`M17`), and a final benchmark (`M18`). See [`docs/PROJECT_VISION.md`](docs/PROJECT_VISION.md) and [`docs/MILESTONES.md`](docs/MILESTONES.md).
 
-The system is organised into seven functional components:
+---
 
-| Component | Responsibility |
-|---|---|
-| Simulation and Sensors | Simulated robot, environment, cameras and physical interactions |
-| Perception | Object detection, segmentation, depth processing and 3D localisation |
-| Inspection | Component condition assessment and defect classification |
-| Task Planning | High-level task selection and action validation |
-| Manipulation | Robot motion, grasping and placement |
-| Verification | Independent assessment of actual task outcomes |
-| Recovery and Evaluation | Failure handling, fault injection and performance measurement |
+## Roadmap Summary
 
-ROS 2 will provide communication between robotics components through topics, services and actions.
+| ID | Focus | Status |
+|---|---|---|
+| `M1–M12.1` | MuJoCo cell, kinematics, collision/workspace, RGB-D, YOLO, `CrackCNN`, verification, fault recovery, 10-seed benchmark | Implemented (`m12.1` tag at `21b256a`) |
+| `M12.2` | Root-cause failures, adaptive placement/width, repeat-seed determinism check, Wilson CIs, literature check | **Partial** (fixes & `tools/wilson_ci.py` on `c57b89f`; determinism, failure note, literature open) |
+| `M13` | Precision fixture task, coordinate frames, ground truth, success criteria, arm reachability gate | Planned |
+| `M14 / M14.5` | Simulated calibration/drift error budget (`M14`); webcam + marker-board shift validation (`M14.5`) | Planned |
+| `M15–M16` | Conventional vs. learned pose estimation (`M15`); deterministic reference-marker monitor (`M16`) | Planned |
+| `M17–M18` | Thin ROS 2 wrapper, C++ parity module, CI (`M17`); reproducible final benchmark & report (`M18`) | Planned |
 
-MuJoCo will provide the initial physics simulation environment.
+---
 
-## Technology Stack
-
-| Area | Proposed Technologies |
-|---|---|
-| Programming | Python, C++ |
-| Robotics Middleware | ROS 2 |
-| Physics Simulation | MuJoCo |
-| Computer Vision | OpenCV, YOLO Segmentation |
-| 3D Perception | RGB-D, Camera Geometry, TF2 |
-| Task Planning | Vision-Language Models |
-| Manipulation | MoveIt 2 / compatible simulation control |
-| Testing | pytest, ROS 2 integration testing |
-| Development | Git, Docker where applicable |
-| Evaluation | Fault Injection, Benchmarking and Experiment Tracking |
-
-The initial development environment targets Apple Silicon. Hardware-specific optimisation will be evaluated separately.
-
-## Reliability and Evaluation
-
-The project will evaluate both normal operation and controlled failure scenarios.
-
-Planned scenarios include:
-
-- Camera occlusion.
-- Object displacement after localisation.
-- Depth measurement corruption.
-- Failed grasp or dropped object.
-- Incorrect or incomplete placement.
-
-Planned evaluation metrics include:
-
-- 3D localisation error.
-- Inspection classification performance.
-- Task completion rate.
-- False-success rate.
-- Failure detection recall.
-- Recovery success rate.
-- Recovery latency.
-- End-to-end task execution time.
-
-All reported performance claims will be supported by reproducible experiments.
-
-## Development Roadmap
-
-| Phase | Focus |
-|---|---|
-| 1 | Development environment and simulation |
-| 2 | RGB-D perception and 3D localisation |
-| 3 | Visual inspection and manipulation |
-| 4 | Task planning and execution verification |
-| 5 | Fault injection and recovery |
-| 6 | Benchmarking, optimisation and documentation |
-
-## Scope and Limitations
-
-The initial implementation is a simulation-based engineering demonstrator.
-
-It does not claim:
-
-- Production deployment on a physical industrial robot.
-- Certified aerospace inspection capability.
-- Formal safety guarantees.
-- Novelty of established perception or manipulation algorithms.
-
-The initial system uses a fixed robotic inspection cell. Mobile navigation is outside the initial scope.
-
-## Repository Structure
-
-```text
-reliable-robotic-inspection-cell/
-├── docs/             # Architecture, requirements and decisions
-├── src/              # Application and robotics modules
-├── interfaces/       # ROS 2 messages, services and actions
-├── simulation/       # Robot models, worlds and scenarios
-├── config/           # Configuration files
-├── launch/           # System launch configurations
-├── tests/            # Unit, integration and system tests
-├── benchmarks/       # Evaluation and performance results
-├── scripts/          # Development and experiment utilities
-└── README.md
-```
-
-## Development Status
-
-**Current stage:** **Milestones 1–12.2 Implemented & Validated (`65` passing tests, `10`-seed / `140`-trial benchmark)** — 3-DOF MuJoCo inspection cell with `1280 x 960` overhead RGB-D sensing, `YOLO11n-seg` multi-object 3D localisation, 5-shape random-location `CrackCNN` defect classification, camera-only `DetectionValidator`, independent `GraspVerifier` & `PlacementVerifier`, collision-aware approach width & placement clearance planning, bounded fault recovery, structured `InspectionRecord` audit logs, and validated Baseline-vs-Proposed reliability benchmarks (`Validation: PASSED`).
-
-> **Start here for the full plain-language & deep technical guide:** [`docs/COMPLETE_SYSTEM_AND_RELIABILITY_GUIDE.md`](docs/COMPLETE_SYSTEM_AND_RELIABILITY_GUIDE.md)
-
-### Implemented Capabilities
-
-- **3-DOF arm, parallel-jaw gripper, 6 parts & 3 sorting bins** ([`simulation/models/inspection_cell.xml`](simulation/models/inspection_cell.xml), [`config/simulation.yaml`](config/simulation.yaml)): Base at `(-0.100, 0.000, 0.180) m`, shoulder pivot at `Z = 0.540 m`, reach `0.850 m` (`L1 = 0.450 m`, `L2 = 0.400 m`), symmetric `gripper_tendon` (`0.000..0.090 m`), `6` dynamic `freejoint` parts (`part_block`, `part_block_2`, `part_cylinder`, `part_cylinder_2`, `part_small_block`, `part_small_block_2`), `3` 3-slot bins (`pass_bin` `(0.270, 0.305) m`, `defect_bin` `(0.450, 0.305) m`, `uncertain_bin` `(0.630, 0.305) m`), and `overhead_rgbd_camera` (`1280 x 960 px`, `fovy = 52.000°`, `fx = fy = 984.146 px`).
-- **RGB-D perception, YOLO segmentation & 5-shape defect CNN** (`src/perception/`): Pinhole calibration, OpenGL-to-OpenCV optical transform, `[0.100, 3.000] m` depth sanitisation, vectorised back-projection, fine-tuned `yolo11n-seg` (`mps` GPU, `Box mAP@50 = 1.000`, `Mask mAP@50 = 1.000`), `CrackCNN` (`100.000%` test accuracy across `line`, `l_shape`, `cross`, `branch`, and `chip` defects at random surface locations), and procedural randomiser ([`defect_randomiser.py`](src/perception/defect_randomiser.py)).
-- **Independent verification, validation & structured records (M10)** (`src/inspection/`, `src/verification/`, `src/manipulation/verification.py`): Camera-only `DetectionValidator` (confidence `>= 0.250`, bin-zone exclusion, height check, duplicate IoU `< 0.450`), `enforce_inspection_safety_policy()` (`UNCERTAIN` never elevated to `PASS`), `GraspVerifier` + `PlacementVerifier`, and JSON/CSV `InspectionRecord` audit trails.
-- **Fault injection, bounded recovery & M12.2 10-seed benchmarks** (`src/recovery/`, `src/application/`, [`experiments/run_reliability_experiments.py`](experiments/run_reliability_experiments.py)): `ReliableInspectionRunner` comparing identically seeded `baseline` vs `proposed` modes across `4` perception faults + `5` manipulation faults (`10` seeds, `140` trials, automated `validate_experiment_integrity()` check) with collision-aware adaptive approach width & placement clearance (`>= 4.5–6.0 mm` planning margins), bounded retries (`max_pick_retries = 2`, `max_reobserve_attempts = 1`), and `FAILED_SAFE_STOP` guarantees (**`100.000%`** task/placement success on `nominal_randomised`, `false_positive_bin`, `missed_detection`, and `localisation_offset`, vs `98.333%` / `80.000%` / `81.667%` / `0.000%` baseline, plus **`60.000%`** vs `0.000%` on `low_friction_slip` clutter).
-
-> **Note:** ROS 2 middleware nodes (`interfaces/`, `launch/`) and Agentic LLM task planning (`src/task_planning/`) are architectural placeholders planned for subsequent milestones.
-
-### Quick Start (macOS / `.venv_cv`)
+## How to Run
 
 ```bash
-# Run complete automated test suite (65 unit, integration, and system tests)
-# Note: offscreen MuJoCo rendering tests require an active macOS OpenGL/CGL context
-./.venv_cv/bin/python -m unittest discover -s tests -v
-
-# Check MuJoCo XML joints and 6 dynamic objects
+# 1. Verify MuJoCo XML joint and 6-object topology
 ./.venv_cv/bin/python scripts/check_model.py
 
-# Run 6-part YOLO + CrackCNN verified sorting (interactive macOS viewer)
-./.venv_cv/bin/mjpython scripts/yolo_vision_guided_pick_demo.py
+# 2. Run all 65 automated unit, integration, and system tests (requires macOS CGL for offscreen rendering)
+./.venv_cv/bin/python -m unittest discover -s tests -v
 
-# Run randomised 6-part sorting (random poses + 5-shape random cracks) with JSON records
+# 3. Compute 95% Wilson confidence intervals from saved benchmark JSON
+./.venv_cv/bin/python tools/wilson_ci.py
+
+# 4. Run 6-part sorting cell interactively on macOS or headlessly with JSON report
+./.venv_cv/bin/mjpython scripts/yolo_vision_guided_pick_demo.py
 ./.venv_cv/bin/python scripts/yolo_vision_guided_pick_demo.py --headless --randomise --seed 7 --report benchmarks/latest_run.json
 
-# Run M12.2 10-seed Baseline vs Proposed reliability benchmarks, integrity check & plot
+# 5. Re-run 10-seed (140-trial) Baseline vs Proposed benchmark and chart
 ./.venv_cv/bin/python experiments/run_reliability_experiments.py
 ```
 
-## License
+---
 
-To be determined.
+## Repository Layout
+
+```text
+reliable-robotic-inspection-cell/
+├── config/          # simulation.yaml (note: sorting.destinations differs from policy.py bins)
+├── src/             # application/, inspection/, manipulation/, perception/, recovery/, verification/, task_planning/ (empty)
+├── scripts/         # Verified demo & diagnostic entrypoints
+├── experiments/     # Dataset generation, training & M12 benchmark runner
+├── tools/           # Statistical utilities (wilson_ci.py)
+├── simulation/      # inspection_cell.xml (scenarios/, worlds/ empty)
+├── tests/           # unit/ (43), integration/ (16), system/ (6)
+├── benchmarks/      # reliability_results.json, reliability_summary.csv, comparison plots, workspace CSV
+├── docs/            # PROJECT_VISION.md, MILESTONES.md, system/ADRs, learning/
+├── interfaces/      # Empty ROS 2 msg/srv/action placeholders
+├── launch/          # Empty ROS 2 launch placeholder
+└── .github/         # Empty workflows/ placeholder
+```
+
+---
+
+## Reproducibility
+
+- **Seeds & Conditions:** `experiments/run_reliability_experiments.py` defaults to `10` fixed RNG seeds `[7, 17, 27, 37, 47, 57, 67, 77, 87, 97]` with `randomise=True` across all `7` scenarios.
+- **Environment:** Apple Silicon (M4) macOS with `./.venv_cv/bin/python` (`Python 3.11`, `mujoco`, `torch` `mps`, `ultralytics`). Legacy `.venv/` is retained (`TODO: confirm` exact package diff).
+- **Nondeterminism:** `TODO: confirm` — Apple `mps` / `YOLO11n-seg` repeat-seed mask variance across identical scenes has not yet been isolated cleanly from physics in `M12.2`.
+
+---
+
+## Scope & Honesty Statement
+
+All results above apply **only inside this MuJoCo simulation under its simplified optics, lighting, geometry, and noise/fault models**. This repository does **not** claim physical robot validation, aerospace accuracy, formal safety certification, or an LLM/VLM autonomous execution controller.
