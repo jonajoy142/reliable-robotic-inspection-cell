@@ -7,8 +7,8 @@ Today, this repository implements a MuJoCo-simulated vision-guided inspection an
 ## Status
 
 - **Domain:** **Simulation only** (MuJoCo physics `dt = 0.002 s`; no physical robot validation exists yet).
-- **Automated Tests:** **`67` passing** via `unittest` (`45` unit, `16` integration, `6` system; macOS offscreen `RGBDCamera` tests require an active OpenGL/CGL context).
-- **Milestones:** **`M12.2` Complete** (built on annotated tag `m12.1` at `21b256a` and baseline `docs-baseline`): adaptive placement/approach fixes (`c57b89f`), `6` M12.2 regression/determinism/Wilson tests, repeat-seed determinism check (`tools/check_determinism.py`), Wilson 95% CIs (`tools/wilson_ci.py`), failure-analysis note (`docs/M12_2_FAILURE_ANALYSIS.md`), and calibration-monitoring literature check (`docs/M12_2_LITERATURE_NOTE.md`). Ready to begin **`M13`**.
+- **Automated Tests:** **`76` passing** via `unittest` (`51` unit, `19` integration, `6` system; macOS offscreen `RGBDCamera` tests require an active OpenGL/CGL context).
+- **Milestones:** **`M13` Complete** (built on `m12.1`, `docs-baseline`, and `M12.2`): precision bracket & `±5.0 mm` fixture pocket with 6-DOF manipulator comparison, 5-frame `SE(3)` tree (`src/perception/frames.py`), camera-only RGB-D `BracketLocaliser`, `FixturePlacementVerifier`, `245`-query workspace/singularity check, and `40`-trial 3-DOF vs. 6-DOF fixture benchmark (`docs/M13_FIXTURE_REPORT.md`). Ready to begin **`M14`**.
 
 ---
 
@@ -25,6 +25,7 @@ Today, this repository implements a MuJoCo-simulated vision-guided inspection an
 | Independent grasp/placement verifiers, camera validation, safety quarantine, JSON/CSV records | `src/manipulation/verification.py`, `src/inspection/`, `src/verification/policy.py`, `tests/unit/test_inspection_and_verification.py` | Implemented (Sim) |
 | 4 perception + 5 manipulation fault injectors & bounded recovery runner (`baseline` vs `proposed`) | `src/recovery/`, `src/manipulation/fault_injection.py`, `src/application/inspection_cell.py`, `tests/integration/test_m11_fault_recovery.py` | Implemented (Sim) |
 | Adaptive approach width & collision-aware placement, repeatability verification & Wilson CIs (`M12.2`) | `tests/unit/test_m12_2_reliability_improvements.py`, `experiments/run_reliability_experiments.py`, `tools/{wilson_ci.py,check_determinism.py}`, `docs/M12_2_{FAILURE_ANALYSIS,LITERATURE_NOTE}.md` | Implemented (Sim) |
+| 6-DOF fixture cell, 5-frame SE(3) tree, RGB-D `BracketLocaliser`, `FixturePlacementVerifier` & arm reachability gate (`M13`) | `simulation/models/fixture_task_{3dof,6dof}.xml`, `config/fixture_m13.yaml`, `src/perception/{frames,bracket_localisation}.py`, `src/manipulation/fixture_verification.py`, `src/application/fixture_task.py`, `tests/{unit/test_m13_6dof_kinematics_and_frames,integration/test_m13_fixture_positioning}.py`, `benchmarks/m13_fixture_results.json` | Implemented (Sim) |
 | ROS 2 wrapper (`interfaces/`, `launch/`), C++ module, CI, physical robot, LLM/VLM controller | Empty `interfaces/`, `launch/`, `.github/workflows/`, `src/task_planning/__init__.py` | Not found / Planned |
 
 ---
@@ -74,8 +75,8 @@ Future milestones shift focus from multi-bin sorting to **calibration-aware visi
 | ID | Focus | Status |
 |---|---|---|
 | `M1–M12.1` | MuJoCo cell, kinematics, collision/workspace, RGB-D, YOLO, `CrackCNN`, verification, fault recovery, 10-seed benchmark | Implemented (`m12.1` tag at `21b256a`) |
-| `M12.2` | Root-cause failures, adaptive placement/width, determinism check, Wilson CIs, failure note, literature check | **Implemented (`Sim`)** |
-| `M13` | Precision fixture task, coordinate frames, ground truth, success criteria, arm reachability gate | Planned |
+| `M12.2` | Root-cause failures, adaptive placement/width, determinism check, Wilson CIs, failure note, literature check | Implemented (`Sim`) |
+| `M13` | Precision fixture task, 6-DOF model & IK, 5 coordinate frames, ground-truth verifier, arm reachability gate (`docs/M13_FIXTURE_REPORT.md`) | **Implemented (`Sim`)** |
 | `M14 / M14.5` | Simulated calibration/drift error budget (`M14`); webcam + marker-board shift validation (`M14.5`) | Planned |
 | `M15–M16` | Conventional vs. learned pose estimation (`M15`); deterministic reference-marker monitor (`M16`) | Planned |
 | `M17–M18` | Thin ROS 2 wrapper, C++ parity module, CI (`M17`); reproducible final benchmark & report (`M18`) | Planned |
@@ -88,7 +89,7 @@ Future milestones shift focus from multi-bin sorting to **calibration-aware visi
 # 1. Verify MuJoCo XML joint and 6-object topology
 ./.venv_cv/bin/python scripts/check_model.py
 
-# 2. Run all 67 automated unit, integration, and system tests (requires macOS CGL for offscreen rendering)
+# 2. Run all 76 automated unit, integration, and system tests (requires macOS CGL for offscreen rendering)
 ./.venv_cv/bin/python -m unittest discover -s tests -v
 
 # 3. Verify repeat-seed determinism & compute 95% Wilson CIs from saved benchmark JSON
@@ -101,6 +102,10 @@ Future milestones shift focus from multi-bin sorting to **calibration-aware visi
 
 # 5. Re-run 10-seed (140-trial) Baseline vs Proposed benchmark and chart
 ./.venv_cv/bin/python experiments/run_reliability_experiments.py
+
+# 6. Run M13 245-query workspace check and 40-trial 3-DOF vs. 6-DOF fixture benchmark
+./.venv_cv/bin/python experiments/evaluate_6dof_workspace.py
+./.venv_cv/bin/python experiments/run_m13_fixture_experiments.py
 ```
 
 ---
@@ -115,7 +120,7 @@ reliable-robotic-inspection-cell/
 ├── experiments/     # Dataset generation, training & M12 benchmark runner
 ├── tools/           # Statistical utilities (wilson_ci.py)
 ├── simulation/      # inspection_cell.xml (scenarios/, worlds/ empty)
-├── tests/           # unit/ (43), integration/ (16), system/ (6)
+├── tests/           # unit/ (51), integration/ (19), system/ (6)
 ├── benchmarks/      # reliability_results.json, reliability_summary.csv, comparison plots, workspace CSV
 ├── docs/            # PROJECT_VISION.md, MILESTONES.md, system/ADRs, learning/
 ├── interfaces/      # Empty ROS 2 msg/srv/action placeholders

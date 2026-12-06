@@ -1,0 +1,45 @@
+{
+  "arm_3dof": {
+    "arm": "arm_3dof",
+    "dof": 3,
+    "total_pose_queries": 245,
+    "position_reachable_count": 245,
+    "position_reachable_pct": 100.0,
+    "full_6d_pose_reachable_count": 0,
+    "full_6d_pose_reachable_pct": 0.0,
+    "collision_free_pose_count": 0,
+    "collision_free_pose_pct": 0.0,
+    "collision_free_wilson_95_ci_pct": [
+      0.0,
+      1.544
+    ],
+    "mean_tool_vertical_tilt_deg": 29.254,
+    "max_tool_vertical_tilt_deg": 53.464,
+    "min_observed_singular_value": 0.28529,
+    "median_singular_value": 0.30974,
+    "wrist_singularity_probe": null
+  },
+  "arm_6dof": {
+    "arm": "arm_6dof",
+    "dof": 6,
+    "total_pose_queries": 245,
+    "position_reachable_count": 245,
+    "position_reachable_pct": 100.0,
+    "full_6d_pose_reachable_count": 245,
+    "full_6d_pose_reachable_pct": 100.0,
+    "collision_free_pose_count": 239,
+    "collision_free_pose_pct": 97.551,
+    "collision_free_wilson_95_ci_pct": [
+      94.761,
+      98.873
+    ],
+    "mean_tool_vertical_tilt_deg": 0.073,
+    "max_tool_vertical_tilt_deg": 0.5,
+    "min_observed_singular_value": 0.05825,
+    "median_singular_value": 0.19775,
+    "wrist_singularity_probe": {
+      "collinear_wrist_pitch_zero_sv_min": 0.0,
+      "singular_rank_drop": true
+    }
+  }
+}

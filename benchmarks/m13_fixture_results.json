@@ -1,0 +1,2443 @@
+{
+  "benchmark": "M13 precision fixture pick-and-place (MuJoCo simulation)",
+  "seeds": [
+    7,
+    17,
+    27,
+    37,
+    47,
+    57,
+    67,
+    77,
+    87,
+    97
+  ],
+  "conditions": [
+    "aligned_yaw",
+    "randomised_yaw"
+  ],
+  "arms": [
+    "3dof",
+    "6dof"
+  ],
+  "summary": [
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "n_trials": 10,
+      "executed_count": 10,
+      "mean_perception_xy_mm": 0.388,
+      "mean_perception_abs_yaw_deg": 0.416,
+      "xy_error_mm": {
+        "mean": 2.973,
+        "std": 1.293,
+        "median": 2.367,
+        "max": 5.861
+      },
+      "abs_z_error_mm": {
+        "mean": 1.261,
+        "max": 6.501
+      },
+      "abs_yaw_error_deg": {
+        "mean": 4.919,
+        "std": 7.655,
+        "median": 1.534,
+        "max": 21.419
+      },
+      "tilt_error_deg": {
+        "mean": 1.919,
+        "max": 10.258
+      },
+      "clearance_pass_5deg_gate": {
+        "5.0mm": {
+          "pass_count": 8,
+          "total": 10,
+          "pass_rate_pct": 80.0,
+          "wilson_95_ci_pct": [
+            49.02,
+            94.33
+          ]
+        },
+        "2.0mm": {
+          "pass_count": 2,
+          "total": 10,
+          "pass_rate_pct": 20.0,
+          "wilson_95_ci_pct": [
+            5.67,
+            50.98
+          ]
+        },
+        "1.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "0.5mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        }
+      },
+      "clearance_pass_2deg_gate": {
+        "5.0mm": {
+          "pass_count": 6,
+          "total": 10,
+          "pass_rate_pct": 60.0,
+          "wilson_95_ci_pct": [
+            31.27,
+            83.18
+          ]
+        },
+        "2.0mm": {
+          "pass_count": 1,
+          "total": 10,
+          "pass_rate_pct": 10.0,
+          "wilson_95_ci_pct": [
+            1.79,
+            40.42
+          ]
+        },
+        "1.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "0.5mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        }
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "n_trials": 10,
+      "executed_count": 10,
+      "mean_perception_xy_mm": 0.388,
+      "mean_perception_abs_yaw_deg": 0.416,
+      "xy_error_mm": {
+        "mean": 2.268,
+        "std": 0.258,
+        "median": 2.31,
+        "max": 2.563
+      },
+      "abs_z_error_mm": {
+        "mean": 0.089,
+        "max": 0.089
+      },
+      "abs_yaw_error_deg": {
+        "mean": 0.786,
+        "std": 0.07,
+        "median": 0.822,
+        "max": 0.852
+      },
+      "tilt_error_deg": {
+        "mean": 0.072,
+        "max": 0.072
+      },
+      "clearance_pass_5deg_gate": {
+        "5.0mm": {
+          "pass_count": 10,
+          "total": 10,
+          "pass_rate_pct": 100.0,
+          "wilson_95_ci_pct": [
+            72.25,
+            100.0
+          ]
+        },
+        "2.0mm": {
+          "pass_count": 1,
+          "total": 10,
+          "pass_rate_pct": 10.0,
+          "wilson_95_ci_pct": [
+            1.79,
+            40.42
+          ]
+        },
+        "1.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "0.5mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        }
+      },
+      "clearance_pass_2deg_gate": {
+        "5.0mm": {
+          "pass_count": 10,
+          "total": 10,
+          "pass_rate_pct": 100.0,
+          "wilson_95_ci_pct": [
+            72.25,
+            100.0
+          ]
+        },
+        "2.0mm": {
+          "pass_count": 1,
+          "total": 10,
+          "pass_rate_pct": 10.0,
+          "wilson_95_ci_pct": [
+            1.79,
+            40.42
+          ]
+        },
+        "1.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "0.5mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        }
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "n_trials": 10,
+      "executed_count": 10,
+      "mean_perception_xy_mm": 0.409,
+      "mean_perception_abs_yaw_deg": 1.099,
+      "xy_error_mm": {
+        "mean": 5.594,
+        "std": 1.341,
+        "median": 5.153,
+        "max": 8.787
+      },
+      "abs_z_error_mm": {
+        "mean": 8.658,
+        "max": 10.02
+      },
+      "abs_yaw_error_deg": {
+        "mean": 59.695,
+        "std": 32.945,
+        "median": 56.28,
+        "max": 120.701
+      },
+      "tilt_error_deg": {
+        "mean": 3.953,
+        "max": 9.325
+      },
+      "clearance_pass_5deg_gate": {
+        "5.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "2.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "1.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "0.5mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        }
+      },
+      "clearance_pass_2deg_gate": {
+        "5.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "2.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "1.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "0.5mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        }
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "n_trials": 10,
+      "executed_count": 10,
+      "mean_perception_xy_mm": 0.409,
+      "mean_perception_abs_yaw_deg": 1.099,
+      "xy_error_mm": {
+        "mean": 2.856,
+        "std": 1.111,
+        "median": 2.933,
+        "max": 4.155
+      },
+      "abs_z_error_mm": {
+        "mean": 0.089,
+        "max": 0.089
+      },
+      "abs_yaw_error_deg": {
+        "mean": 0.852,
+        "std": 0.226,
+        "median": 0.841,
+        "max": 1.104
+      },
+      "tilt_error_deg": {
+        "mean": 0.072,
+        "max": 0.072
+      },
+      "clearance_pass_5deg_gate": {
+        "5.0mm": {
+          "pass_count": 10,
+          "total": 10,
+          "pass_rate_pct": 100.0,
+          "wilson_95_ci_pct": [
+            72.25,
+            100.0
+          ]
+        },
+        "2.0mm": {
+          "pass_count": 3,
+          "total": 10,
+          "pass_rate_pct": 30.0,
+          "wilson_95_ci_pct": [
+            10.78,
+            60.32
+          ]
+        },
+        "1.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "0.5mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        }
+      },
+      "clearance_pass_2deg_gate": {
+        "5.0mm": {
+          "pass_count": 10,
+          "total": 10,
+          "pass_rate_pct": 100.0,
+          "wilson_95_ci_pct": [
+            72.25,
+            100.0
+          ]
+        },
+        "2.0mm": {
+          "pass_count": 3,
+          "total": 10,
+          "pass_rate_pct": 30.0,
+          "wilson_95_ci_pct": [
+            10.78,
+            60.32
+          ]
+        },
+        "1.0mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "0.5mm": {
+          "pass_count": 0,
+          "total": 10,
+          "pass_rate_pct": 0.0,
+          "wilson_95_ci_pct": [
+            0.0,
+            27.75
+          ]
+        }
+      }
+    }
+  ],
+  "trials": [
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 7,
+      "initial_bracket_xyz_m": [
+        0.487494,
+        0.011505,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -19.7041,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4148,
+      "perception_yaw_error_deg": 0.068,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7292,
+      "placement": {
+        "xy_error_mm": 5.860876958126029,
+        "z_error_mm": 5.398499719914421,
+        "translation_error_mm": 7.968292034320071,
+        "signed_yaw_error_deg": 18.775566132420412,
+        "tilt_error_deg": 10.25766148218533,
+        "total_orientation_error_deg": 21.7757538745507,
+        "settled_speed_m_s": 5.711489129288359e-06,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.00583092692048498,
+          -0.0005917516085792718,
+          0.02139849971991442
+        ],
+        "abs_yaw_error_deg": 18.775566132420412
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 17,
+      "initial_bracket_xyz_m": [
+        0.518294,
+        -0.121014,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -33.2077,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4826,
+      "perception_yaw_error_deg": 0.1206,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 6291,
+      "placement": {
+        "xy_error_mm": 2.378596174769014,
+        "z_error_mm": -0.0887024969821043,
+        "translation_error_mm": 2.3802495448159724,
+        "signed_yaw_error_deg": 0.2204309858018624,
+        "tilt_error_deg": 0.0723408550434923,
+        "total_orientation_error_deg": 0.23199787142706005,
+        "settled_speed_m_s": 1.646371075614995e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.0005460736432572055,
+          -0.0023150644351217498,
+          0.015911297503017896
+        ],
+        "abs_yaw_error_deg": 0.2204309858018624
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 27,
+      "initial_bracket_xyz_m": [
+        0.497666,
+        -0.093502,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -33.6447,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.525,
+      "perception_yaw_error_deg": 0.1467,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 6250,
+      "placement": {
+        "xy_error_mm": 1.8182399925645238,
+        "z_error_mm": -0.08870249692420618,
+        "translation_error_mm": 1.8204023740705317,
+        "signed_yaw_error_deg": -2.4042130229557634,
+        "tilt_error_deg": 0.07234085515433182,
+        "total_orientation_error_deg": 2.405300956466337,
+        "settled_speed_m_s": 1.3507839944558677e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.0017899137638222595,
+          -0.0003196957751373519,
+          0.015911297503075794
+        ],
+        "abs_yaw_error_deg": 2.4042130229557634
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 37,
+      "initial_bracket_xyz_m": [
+        0.498564,
+        -0.03089,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -28.0205,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.2624,
+      "perception_yaw_error_deg": -0.6648,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 6000,
+      "placement": {
+        "xy_error_mm": 2.0400328491399455,
+        "z_error_mm": -0.08870249691565746,
+        "translation_error_mm": 2.041960371439445,
+        "signed_yaw_error_deg": -2.2868961685699083,
+        "tilt_error_deg": 0.07234085516944631,
+        "total_orientation_error_deg": 2.28803990139246,
+        "settled_speed_m_s": 4.170899226846309e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.0020394822513939426,
+          4.7393795154421214e-05,
+          0.015911297503084343
+        ],
+        "abs_yaw_error_deg": 2.2868961685699083
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 47,
+      "initial_bracket_xyz_m": [
+        0.503834,
+        -0.014331,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -24.0487,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4311,
+      "perception_yaw_error_deg": 0.6952,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 6088,
+      "placement": {
+        "xy_error_mm": 2.070783134932621,
+        "z_error_mm": -0.08870249698587906,
+        "translation_error_mm": 2.072682060735053,
+        "signed_yaw_error_deg": 0.2634699496852176,
+        "tilt_error_deg": 0.07234085506364495,
+        "total_orientation_error_deg": 0.27322079800843957,
+        "settled_speed_m_s": 1.3081244959495673e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.002047106567021395,
+          -0.0003122458889709412,
+          0.01591129750301412
+        ],
+        "abs_yaw_error_deg": 0.2634699496852176
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 57,
+      "initial_bracket_xyz_m": [
+        0.495765,
+        -0.065695,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -26.7253,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.1837,
+      "perception_yaw_error_deg": 0.0435,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7390,
+      "placement": {
+        "xy_error_mm": 3.139868801022172,
+        "z_error_mm": 6.500965624084546,
+        "translation_error_mm": 7.219510380431721,
+        "signed_yaw_error_deg": 21.41889881789873,
+        "tilt_error_deg": 8.353578712216873,
+        "total_orientation_error_deg": 23.246460427425955,
+        "settled_speed_m_s": 6.890705489659988e-06,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.0031361981550571683,
+          0.0001517801694834453,
+          0.022500965624084546
+        ],
+        "abs_yaw_error_deg": 21.41889881789873
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 67,
+      "initial_bracket_xyz_m": [
+        0.45799,
+        -0.127139,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -35.2321,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.3636,
+      "perception_yaw_error_deg": -0.1046,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 6008,
+      "placement": {
+        "xy_error_mm": 4.536792316536668,
+        "z_error_mm": -0.08870249696400767,
+        "translation_error_mm": 4.537659380821107,
+        "signed_yaw_error_deg": 0.17581429286812297,
+        "tilt_error_deg": 0.0723408550434923,
+        "total_orientation_error_deg": 0.19011538805726955,
+        "settled_speed_m_s": 5.4001019782203364e-12,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.004280244150221768,
+          0.0015039928649692724,
+          0.015911297503035993
+        ],
+        "abs_yaw_error_deg": 0.17581429286812297
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 77,
+      "initial_bracket_xyz_m": [
+        0.510013,
+        -0.050779,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -28.7754,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.5017,
+      "perception_yaw_error_deg": 0.7685,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 6100,
+      "placement": {
+        "xy_error_mm": 1.7470511623587237,
+        "z_error_mm": -0.08870249697150168,
+        "translation_error_mm": 1.7493015454369059,
+        "signed_yaw_error_deg": -1.0687625148311701,
+        "tilt_error_deg": 0.07234085501326334,
+        "total_orientation_error_deg": 1.0712078979681665,
+        "settled_speed_m_s": 3.494791969953785e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.0016462392499784206,
+          -0.0005848795566007203,
+          0.0159112975030285
+        ],
+        "abs_yaw_error_deg": 1.0687625148311701
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 87,
+      "initial_bracket_xyz_m": [
+        0.479888,
+        -0.008954,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -25.3306,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4272,
+      "perception_yaw_error_deg": -0.841,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 6046,
+      "placement": {
+        "xy_error_mm": 3.7862570109850084,
+        "z_error_mm": -0.08870249696300847,
+        "translation_error_mm": 3.787295906870838,
+        "signed_yaw_error_deg": -1.9982578241413407,
+        "tilt_error_deg": 0.07234085507875943,
+        "total_orientation_error_deg": 1.9995667032104523,
+        "settled_speed_m_s": 2.306014377106023e-12,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.0036647821312302264,
+          0.0009513748387721677,
+          0.015911297503036992
+        ],
+        "abs_yaw_error_deg": 1.9982578241413407
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "aligned_yaw",
+      "seed": 97,
+      "initial_bracket_xyz_m": [
+        0.494381,
+        -0.072174,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -29.2867,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.2928,
+      "perception_yaw_error_deg": -0.707,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5998,
+      "placement": {
+        "xy_error_mm": 2.3553338529348125,
+        "z_error_mm": -0.08870249695212828,
+        "translation_error_mm": 2.3570035408853953,
+        "signed_yaw_error_deg": 0.5780175616194559,
+        "tilt_error_deg": 0.07234085509891207,
+        "total_orientation_error_deg": 0.5825267860505992,
+        "settled_speed_m_s": 1.2827833289346648e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.0023521954685253865,
+          -0.0001215484949696477,
+          0.015911297503047872
+        ],
+        "abs_yaw_error_deg": 0.5780175616194559
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 7,
+      "initial_bracket_xyz_m": [
+        0.487508,
+        0.011479,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 74.4351,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4181,
+      "perception_yaw_error_deg": 0.4425,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7292,
+      "placement": {
+        "xy_error_mm": 4.596066527115496,
+        "z_error_mm": 6.416626423902574,
+        "translation_error_mm": 7.892839931583323,
+        "signed_yaw_error_deg": 96.52144066924407,
+        "tilt_error_deg": 9.06299738787454,
+        "total_orientation_error_deg": 96.61184891685862,
+        "settled_speed_m_s": 4.864432834993238e-05,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.004445572041775037,
+          -0.0011664976395431015,
+          0.022416626423902575
+        ],
+        "abs_yaw_error_deg": 96.52144066924407
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 17,
+      "initial_bracket_xyz_m": [
+        0.518291,
+        -0.12103,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 15.591,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4867,
+      "perception_yaw_error_deg": 0.6944,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7503,
+      "placement": {
+        "xy_error_mm": 4.646710846002791,
+        "z_error_mm": 9.880632557602478,
+        "translation_error_mm": 10.918737171702324,
+        "signed_yaw_error_deg": 49.94462370737763,
+        "tilt_error_deg": 0.03235417746446394,
+        "total_orientation_error_deg": 49.944637433394384,
+        "settled_speed_m_s": 0.0014228531345779427,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.004536381651333021,
+          -0.0010065600825629184,
+          0.02588063255760248
+        ],
+        "abs_yaw_error_deg": 49.94462370737763
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 27,
+      "initial_bracket_xyz_m": [
+        0.497687,
+        -0.093494,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -102.2768,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4,
+      "perception_yaw_error_deg": 0.3976,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7481,
+      "placement": {
+        "xy_error_mm": 5.3255095816677125,
+        "z_error_mm": 10.020042573254464,
+        "translation_error_mm": 11.347347948937962,
+        "signed_yaw_error_deg": -69.18279339953553,
+        "tilt_error_deg": 4.091819646026637,
+        "total_orientation_error_deg": 69.27493296568935,
+        "settled_speed_m_s": 4.6087529659616575e-05,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.004142888957322233,
+          0.0033462700715471416,
+          0.026020042573254465
+        ],
+        "abs_yaw_error_deg": 69.18279339953553
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 37,
+      "initial_bracket_xyz_m": [
+        0.49859,
+        -0.030882,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -116.3718,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.6098,
+      "perception_yaw_error_deg": 1.507,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7393,
+      "placement": {
+        "xy_error_mm": 5.6092634182066385,
+        "z_error_mm": 9.90895510453084,
+        "translation_error_mm": 11.386449286693328,
+        "signed_yaw_error_deg": -90.78669037975583,
+        "tilt_error_deg": 0.032781517894907256,
+        "total_orientation_error_deg": 90.78669689215648,
+        "settled_speed_m_s": 0.0005113378070984972,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.005168517020081254,
+          0.002179510933205342,
+          0.02590895510453084
+        ],
+        "abs_yaw_error_deg": 90.78669037975583
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 47,
+      "initial_bracket_xyz_m": [
+        0.503832,
+        -0.014336,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -9.4013,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.3883,
+      "perception_yaw_error_deg": 0.1501,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7478,
+      "placement": {
+        "xy_error_mm": 4.2239615024589625,
+        "z_error_mm": 6.172915878333477,
+        "translation_error_mm": 7.479755424827535,
+        "signed_yaw_error_deg": 21.29778616921754,
+        "tilt_error_deg": 8.963158706791125,
+        "total_orientation_error_deg": 23.411363903034854,
+        "settled_speed_m_s": 9.433451798059133e-06,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.004223945810144403,
+          1.1513783866434757e-05,
+          0.022172915878333477
+        ],
+        "abs_yaw_error_deg": 21.29778616921754
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 57,
+      "initial_bracket_xyz_m": [
+        0.495784,
+        -0.065724,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 92.1331,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.2327,
+      "perception_yaw_error_deg": 1.8058,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7394,
+      "placement": {
+        "xy_error_mm": 8.78671272423937,
+        "z_error_mm": 9.92816272202475,
+        "translation_error_mm": 13.258006469047748,
+        "signed_yaw_error_deg": 120.70149923634206,
+        "tilt_error_deg": 0.03899840094204943,
+        "total_orientation_error_deg": 120.70149826344496,
+        "settled_speed_m_s": 0.00015636233710395614,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.008201543009942358,
+          -0.003152937163087094,
+          0.02592816272202475
+        ],
+        "abs_yaw_error_deg": 120.70149923634206
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 67,
+      "initial_bracket_xyz_m": [
+        0.457986,
+        -0.127152,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 3.776,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4028,
+      "perception_yaw_error_deg": -1.9897,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7287,
+      "placement": {
+        "xy_error_mm": 6.342553642801266,
+        "z_error_mm": 7.568999170963278,
+        "translation_error_mm": 9.875106843060202,
+        "signed_yaw_error_deg": 22.37537409703054,
+        "tilt_error_deg": 9.324566292093124,
+        "total_orientation_error_deg": 24.168903791130724,
+        "settled_speed_m_s": 1.6474374170439067e-05,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.006272615694380479,
+          0.00093929711083518,
+          0.02356899917096328
+        ],
+        "abs_yaw_error_deg": 22.37537409703054
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 77,
+      "initial_bracket_xyz_m": [
+        0.510023,
+        -0.05077,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -69.1502,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4447,
+      "perception_yaw_error_deg": 0.9431,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7490,
+      "placement": {
+        "xy_error_mm": 4.498320529213523,
+        "z_error_mm": 9.875756507285574,
+        "translation_error_mm": 10.851979274525785,
+        "signed_yaw_error_deg": -41.45376645240403,
+        "tilt_error_deg": 0.03108245648425227,
+        "total_orientation_error_deg": 41.45377438742398,
+        "settled_speed_m_s": 0.00028492262012510936,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.003925028519032925,
+          0.00219750738527133,
+          0.025875756507285574
+        ],
+        "abs_yaw_error_deg": 41.45376645240403
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 87,
+      "initial_bracket_xyz_m": [
+        0.479905,
+        -0.008943,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -88.4542,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.2572,
+      "perception_yaw_error_deg": 2.2578,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7293,
+      "placement": {
+        "xy_error_mm": 6.935268583724962,
+        "z_error_mm": 9.872438672950581,
+        "translation_error_mm": 12.064949054163995,
+        "signed_yaw_error_deg": -62.61556080974976,
+        "tilt_error_deg": 0.0962780019476341,
+        "total_orientation_error_deg": 62.61559078142118,
+        "settled_speed_m_s": 0.0014439023739500352,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.006901025639342473,
+          -0.0006883280130433878,
+          0.025872438672950582
+        ],
+        "abs_yaw_error_deg": 62.61556080974976
+      }
+    },
+    {
+      "arm_type": "3dof",
+      "condition": "randomised_yaw",
+      "seed": 97,
+      "initial_bracket_xyz_m": [
+        0.494378,
+        -0.072186,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 5.2601,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4526,
+      "perception_yaw_error_deg": 0.8002,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 7389,
+      "placement": {
+        "xy_error_mm": 4.979534711070723,
+        "z_error_mm": 6.9380164986287545,
+        "translation_error_mm": 8.540013985585912,
+        "signed_yaw_error_deg": 22.06764648822235,
+        "tilt_error_deg": 7.856824872450539,
+        "total_orientation_error_deg": 23.61091545587126,
+        "settled_speed_m_s": 5.6594202332620385e-06,
+        "in_support_contact": false,
+        "clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": false,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.004959277386651306,
+          0.00044870228549359625,
+          0.022938016498628755
+        ],
+        "abs_yaw_error_deg": 22.06764648822235
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 7,
+      "initial_bracket_xyz_m": [
+        0.487494,
+        0.011505,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -19.7041,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4148,
+      "perception_yaw_error_deg": 0.068,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5569,
+      "placement": {
+        "xy_error_mm": 2.2894506814587867,
+        "z_error_mm": -0.08870249699070853,
+        "translation_error_mm": 2.291168382246161,
+        "signed_yaw_error_deg": -0.827022161445266,
+        "tilt_error_deg": 0.07234085502333966,
+        "total_orientation_error_deg": 0.8301799587787385,
+        "settled_speed_m_s": 1.2979564193622225e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          2.579260998059052e-05,
+          -0.002289305388999574,
+          0.015911297503009292
+        ],
+        "abs_yaw_error_deg": 0.827022161445266
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 17,
+      "initial_bracket_xyz_m": [
+        0.518294,
+        -0.121014,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -33.2077,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4826,
+      "perception_yaw_error_deg": 0.1206,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5691,
+      "placement": {
+        "xy_error_mm": 2.401884585968548,
+        "z_error_mm": -0.08870249702812305,
+        "translation_error_mm": 2.4035219360955136,
+        "signed_yaw_error_deg": -0.849998309068025,
+        "tilt_error_deg": 0.07234085493265278,
+        "total_orientation_error_deg": 0.853071057253657,
+        "settled_speed_m_s": 2.0916465752338508e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.000283692301797811,
+          -0.0023850719574499135,
+          0.015911297502971877
+        ],
+        "abs_yaw_error_deg": 0.849998309068025
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 27,
+      "initial_bracket_xyz_m": [
+        0.497666,
+        -0.093502,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -33.6447,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.525,
+      "perception_yaw_error_deg": 0.1467,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5582,
+      "placement": {
+        "xy_error_mm": 2.5628169522281685,
+        "z_error_mm": -0.08870249696989185,
+        "translation_error_mm": 2.564351548363986,
+        "signed_yaw_error_deg": -0.8522455389018316,
+        "tilt_error_deg": 0.0723408550938739,
+        "total_orientation_error_deg": 0.8553102135447916,
+        "settled_speed_m_s": 2.1303947051258024e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.00032570057361841487,
+          -0.0025420365589370886,
+          0.01591129750303011
+        ],
+        "abs_yaw_error_deg": 0.8522455389018316
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 37,
+      "initial_bracket_xyz_m": [
+        0.498564,
+        -0.03089,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -28.0205,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.2624,
+      "perception_yaw_error_deg": -0.6648,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5612,
+      "placement": {
+        "xy_error_mm": 2.330881662696566,
+        "z_error_mm": -0.08870249700330957,
+        "translation_error_mm": 2.332568853961171,
+        "signed_yaw_error_deg": -0.7193812768036751,
+        "tilt_error_deg": 0.07234085498303439,
+        "total_orientation_error_deg": 0.7230093719729572,
+        "settled_speed_m_s": 1.4038103222033359e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.00021042192184034247,
+          -0.002321364241196139,
+          0.01591129750299669
+        ],
+        "abs_yaw_error_deg": 0.7193812768036751
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 47,
+      "initial_bracket_xyz_m": [
+        0.503834,
+        -0.014331,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -24.0487,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4311,
+      "perception_yaw_error_deg": 0.6952,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5583,
+      "placement": {
+        "xy_error_mm": 2.248286815166174,
+        "z_error_mm": -0.08870249688079646,
+        "translation_error_mm": 2.250035941091374,
+        "signed_yaw_error_deg": -0.8440340385019584,
+        "tilt_error_deg": 0.07234085521478975,
+        "total_orientation_error_deg": 0.847128421695928,
+        "settled_speed_m_s": 9.898706611503018e-13,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          -7.093560871312965e-05,
+          -0.0022471674932382224,
+          0.015911297503119204
+        ],
+        "abs_yaw_error_deg": 0.8440340385019584
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 57,
+      "initial_bracket_xyz_m": [
+        0.495765,
+        -0.065695,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -26.7253,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.1837,
+      "perception_yaw_error_deg": 0.0435,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5577,
+      "placement": {
+        "xy_error_mm": 2.28449392891668,
+        "z_error_mm": -0.08870249701174726,
+        "translation_error_mm": 2.2862153538617673,
+        "signed_yaw_error_deg": -0.8172641253888349,
+        "tilt_error_deg": 0.0723408549931107,
+        "total_orientation_error_deg": 0.820459481759176,
+        "settled_speed_m_s": 2.003614716020033e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          -8.459744062067065e-05,
+          -0.0022829270212377795,
+          0.015911297502988253
+        ],
+        "abs_yaw_error_deg": 0.8172641253888349
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 67,
+      "initial_bracket_xyz_m": [
+        0.45799,
+        -0.127139,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -35.2321,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.3636,
+      "perception_yaw_error_deg": -0.1046,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5692,
+      "placement": {
+        "xy_error_mm": 2.0131805873770188,
+        "z_error_mm": -0.08870249694208077,
+        "translation_error_mm": 2.0151337946537042,
+        "signed_yaw_error_deg": -0.7186695734155474,
+        "tilt_error_deg": 0.0723408551442555,
+        "total_orientation_error_deg": 0.7223012435638323,
+        "settled_speed_m_s": 2.296966234125214e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.00023183224858369655,
+          -0.001999787460183783,
+          0.01591129750305792
+        ],
+        "abs_yaw_error_deg": 0.7186695734155474
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 77,
+      "initial_bracket_xyz_m": [
+        0.510013,
+        -0.050779,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -28.7754,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.5017,
+      "perception_yaw_error_deg": 0.7685,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5585,
+      "placement": {
+        "xy_error_mm": 2.5566248756631205,
+        "z_error_mm": -0.08870249703755995,
+        "translation_error_mm": 2.5581631863194665,
+        "signed_yaw_error_deg": -0.8519004005537177,
+        "tilt_error_deg": 0.07234085485204222,
+        "total_orientation_error_deg": 0.8549663123982043,
+        "settled_speed_m_s": 2.056357732323447e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.00017806720165236545,
+          -0.0025504162065347613,
+          0.01591129750296244
+        ],
+        "abs_yaw_error_deg": 0.8519004005537177
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 87,
+      "initial_bracket_xyz_m": [
+        0.479888,
+        -0.008954,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -25.3306,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4272,
+      "perception_yaw_error_deg": -0.841,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5910,
+      "placement": {
+        "xy_error_mm": 1.637267401300782,
+        "z_error_mm": -0.08870249697466581,
+        "translation_error_mm": 1.6396684653708984,
+        "signed_yaw_error_deg": -0.6533553951869412,
+        "tilt_error_deg": 0.07234085505356862,
+        "total_orientation_error_deg": 0.6573480166658354,
+        "settled_speed_m_s": 1.237795796966714e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.00023298934508148017,
+          -0.0016206049822337087,
+          0.015911297503025335
+        ],
+        "abs_yaw_error_deg": 0.6533553951869412
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "aligned_yaw",
+      "seed": 97,
+      "initial_bracket_xyz_m": [
+        0.494381,
+        -0.072174,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -29.2867,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.2928,
+      "perception_yaw_error_deg": -0.707,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5612,
+      "placement": {
+        "xy_error_mm": 2.3584466594170097,
+        "z_error_mm": -0.08870249697844057,
+        "translation_error_mm": 2.3601141451814285,
+        "signed_yaw_error_deg": -0.7242162428757404,
+        "tilt_error_deg": 0.07234085503341599,
+        "total_orientation_error_deg": 0.7278202360958198,
+        "settled_speed_m_s": 2.4448706932714884e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          0.0003183759707373057,
+          -0.0023368584438455686,
+          0.01591129750302156
+        ],
+        "abs_yaw_error_deg": 0.7242162428757404
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 7,
+      "initial_bracket_xyz_m": [
+        0.487508,
+        0.011479,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 74.4351,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4181,
+      "perception_yaw_error_deg": 0.4425,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5984,
+      "placement": {
+        "xy_error_mm": 2.1343064786487016,
+        "z_error_mm": -0.08870249692098653,
+        "translation_error_mm": 2.1361489362312356,
+        "signed_yaw_error_deg": -0.5142220505849879,
+        "tilt_error_deg": 0.07234085520975159,
+        "total_orientation_error_deg": 0.5192855490964385,
+        "settled_speed_m_s": 1.2785420044980186e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          -0.0021197845400712234,
+          0.00024855109832155886,
+          0.015911297503079014
+        ],
+        "abs_yaw_error_deg": 0.5142220505849879
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 17,
+      "initial_bracket_xyz_m": [
+        0.518291,
+        -0.12103,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 15.591,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4867,
+      "perception_yaw_error_deg": 0.6944,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5798,
+      "placement": {
+        "xy_error_mm": 1.174635074435823,
+        "z_error_mm": -0.08870249692898013,
+        "translation_error_mm": 1.1779794951765021,
+        "signed_yaw_error_deg": -1.0846256158864271,
+        "tilt_error_deg": 0.07234085517952263,
+        "total_orientation_error_deg": 1.0870353120640663,
+        "settled_speed_m_s": 1.3269511892700473e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          -0.0005666625698751426,
+          -0.0010289125764599005,
+          0.01591129750307102
+        ],
+        "abs_yaw_error_deg": 1.0846256158864271
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 27,
+      "initial_bracket_xyz_m": [
+        0.497687,
+        -0.093494,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -102.2768,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4,
+      "perception_yaw_error_deg": 0.3976,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 6021,
+      "placement": {
+        "xy_error_mm": 3.866664753554094,
+        "z_error_mm": -0.0887024969347533,
+        "translation_error_mm": 3.867682051221377,
+        "signed_yaw_error_deg": -1.1008400223628576,
+        "tilt_error_deg": 0.07234085515936999,
+        "total_orientation_error_deg": 1.1032143006522237,
+        "settled_speed_m_s": 1.2526512642850844e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          6.076259133835915e-05,
+          -0.003866187298084689,
+          0.015911297503065247
+        ],
+        "abs_yaw_error_deg": 1.1008400223628576
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 37,
+      "initial_bracket_xyz_m": [
+        0.49859,
+        -0.030882,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -116.3718,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.6098,
+      "perception_yaw_error_deg": 1.507,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5954,
+      "placement": {
+        "xy_error_mm": 4.124719497090065,
+        "z_error_mm": -0.08870249695334953,
+        "translation_error_mm": 4.125673164786647,
+        "signed_yaw_error_deg": -1.103947996816642,
+        "tilt_error_deg": 0.07234085505356862,
+        "total_orientation_error_deg": 1.1063156046475844,
+        "settled_speed_m_s": 1.2771481742969794e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          9.292751695416657e-05,
+          -0.004123672562930725,
+          0.01591129750304665
+        ],
+        "abs_yaw_error_deg": 1.103947996816642
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 47,
+      "initial_bracket_xyz_m": [
+        0.503832,
+        -0.014336,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -9.4013,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.3883,
+      "perception_yaw_error_deg": 0.1501,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5578,
+      "placement": {
+        "xy_error_mm": 2.2642602164813974,
+        "z_error_mm": -0.08870249691132759,
+        "translation_error_mm": 2.265997012552905,
+        "signed_yaw_error_deg": -0.8221231358924278,
+        "tilt_error_deg": 0.07234085516944631,
+        "total_orientation_error_deg": 0.8252996789678775,
+        "settled_speed_m_s": 4.199641123885438e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          -8.935204309984401e-05,
+          -0.0022624965282480036,
+          0.015911297503088673
+        ],
+        "abs_yaw_error_deg": 0.8221231358924278
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 57,
+      "initial_bracket_xyz_m": [
+        0.495784,
+        -0.065724,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 92.1331,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.2327,
+      "perception_yaw_error_deg": 1.8058,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5916,
+      "placement": {
+        "xy_error_mm": 4.15516679497521,
+        "z_error_mm": -0.08870249701352362,
+        "translation_error_mm": 4.156113476198765,
+        "signed_yaw_error_deg": -0.5379375350789908,
+        "tilt_error_deg": 0.07234085496791991,
+        "total_orientation_error_deg": 0.54277983795884,
+        "settled_speed_m_s": 1.9107794733206586e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          -0.003689056058044038,
+          0.001912139245628608,
+          0.015911297502986477
+        ],
+        "abs_yaw_error_deg": 0.5379375350789908
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 67,
+      "initial_bracket_xyz_m": [
+        0.457986,
+        -0.127152,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 3.776,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4028,
+      "perception_yaw_error_deg": -1.9897,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5735,
+      "placement": {
+        "xy_error_mm": 1.4470636082644293,
+        "z_error_mm": -0.0887024970029765,
+        "translation_error_mm": 1.449779714073084,
+        "signed_yaw_error_deg": -0.610692288066757,
+        "tilt_error_deg": 0.07234085502333966,
+        "total_orientation_error_deg": 0.6149619666726427,
+        "settled_speed_m_s": 1.4050975253712194e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          -0.0001135520422617109,
+          -0.0014426014765213102,
+          0.015911297502997024
+        ],
+        "abs_yaw_error_deg": 0.610692288066757
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 77,
+      "initial_bracket_xyz_m": [
+        0.510023,
+        -0.05077,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -69.1502,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4447,
+      "perception_yaw_error_deg": 0.9431,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5652,
+      "placement": {
+        "xy_error_mm": 3.6014858572910295,
+        "z_error_mm": -0.08870249695262789,
+        "translation_error_mm": 3.6025780370774663,
+        "signed_yaw_error_deg": -0.8595815057944964,
+        "tilt_error_deg": 0.07234085512410286,
+        "total_orientation_error_deg": 0.8626201170024375,
+        "settled_speed_m_s": 2.3422682000862676e-12,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          5.053806941224259e-05,
+          -0.0036011312505666027,
+          0.015911297503047372
+        ],
+        "abs_yaw_error_deg": 0.8595815057944964
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 87,
+      "initial_bracket_xyz_m": [
+        0.479905,
+        -0.008943,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": -88.4542,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.2572,
+      "perception_yaw_error_deg": 2.2578,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5974,
+      "placement": {
+        "xy_error_mm": 3.8430170150882885,
+        "z_error_mm": -0.08870249699093058,
+        "translation_error_mm": 3.844040570965728,
+        "signed_yaw_error_deg": -1.0876452233373635,
+        "tilt_error_deg": 0.07234085502837782,
+        "total_orientation_error_deg": 1.0900482438838501,
+        "settled_speed_m_s": 1.917629328080465e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": false,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          -0.00023381613509043664,
+          -0.0038358975212105795,
+          0.01591129750300907
+        ],
+        "abs_yaw_error_deg": 1.0876452233373635
+      }
+    },
+    {
+      "arm_type": "6dof",
+      "condition": "randomised_yaw",
+      "seed": 97,
+      "initial_bracket_xyz_m": [
+        0.494378,
+        -0.072186,
+        0.365911
+      ],
+      "initial_bracket_yaw_deg": 5.2601,
+      "target_fixture_xyz_m": [
+        0.48,
+        0.24,
+        0.35
+      ],
+      "target_fixture_yaw_deg": 0.0,
+      "perception_xy_error_mm": 0.4526,
+      "perception_yaw_error_deg": 0.8002,
+      "executed": true,
+      "abort_reason": null,
+      "elapsed_steps": 5576,
+      "placement": {
+        "xy_error_mm": 1.9494927871739443,
+        "z_error_mm": -0.08870249698199328,
+        "translation_error_mm": 1.9515097386931162,
+        "signed_yaw_error_deg": -0.8006110360705432,
+        "tilt_error_deg": 0.07234085507372126,
+        "total_orientation_error_deg": 0.803872592658506,
+        "settled_speed_m_s": 1.2231476302454869e-11,
+        "in_support_contact": true,
+        "clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "tight_yaw_clearance_pass": {
+          "5.0mm": true,
+          "2.0mm": true,
+          "1.0mm": false,
+          "0.5mm": false
+        },
+        "actual_in_fixture_xyz_m": [
+          -0.0005788980342081307,
+          -0.0018615582701686229,
+          0.015911297503018007
+        ],
+        "abs_yaw_error_deg": 0.8006110360705432
+      }
+    }
+  ]
+}

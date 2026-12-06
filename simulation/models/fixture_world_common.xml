@@ -1,0 +1,135 @@
+<mujocoinclude>
+    <!-- Balanced overhead lighting matching inspection_cell.xml without specular washout -->
+    <light pos="0.55 0.0 3.0" dir="0 0 -1" diffuse="0.50 0.50 0.50" specular="0.10 0.10 0.10"/>
+
+    <!-- Ground plane -->
+    <geom name="ground"
+          type="plane"
+          pos="0 0 0"
+          size="3 3 0.1"
+          rgba="0.86 0.88 0.90 1"/>
+
+    <!-- Fixed overhead RGB-D camera centered above table_top -->
+    <camera name="overhead_rgbd_camera"
+            pos="0.55 0.0 1.45"
+            quat="1 0 0 0"
+            fovy="52"/>
+
+    <!-- Rigid inspection table (top surface Z = 0.350 m) -->
+    <body name="inspection_table" pos="0.55 0 0.30">
+        <geom name="table_top"
+              type="box"
+              pos="0 0 0"
+              size="0.40 0.45 0.05"
+              rgba="0.28 0.31 0.36 1"
+              condim="4"
+              friction="0.9 0.01 0.001"/>
+        <geom name="table_leg_fl" type="box" pos="-0.35 -0.40 -0.175" size="0.03 0.03 0.125" rgba="0.32 0.34 0.38 1"/>
+        <geom name="table_leg_fr" type="box" pos=" 0.35 -0.40 -0.175" size="0.03 0.03 0.125" rgba="0.32 0.34 0.38 1"/>
+        <geom name="table_leg_bl" type="box" pos="-0.35  0.40 -0.175" size="0.03 0.03 0.125" rgba="0.32 0.34 0.38 1"/>
+        <geom name="table_leg_br" type="box" pos=" 0.35  0.40 -0.175" size="0.03 0.03 0.125" rgba="0.32 0.34 0.38 1"/>
+    </body>
+
+    <!-- Generic machined bracket resting upright on table_top (rest center Z = 0.366 m) -->
+    <body name="machined_bracket" pos="0.46 -0.10 0.366">
+        <freejoint name="bracket_joint"/>
+        <!-- Main grip body: 44 mm (X) x 36 mm (Y) x 32 mm (Z) -->
+        <geom name="bracket_body_geom"
+              type="box"
+              size="0.022 0.018 0.016"
+              mass="0.075"
+              condim="4"
+              friction="1.8 0.08 0.01"
+              solref="0.004 1"
+              solimp="0.95 0.99 0.001"
+              rgba="0.82 0.44 0.14 1"/>
+        <!-- Asymmetric alignment key tab extending along +X (total +X extent = 0.030 m) -->
+        <geom name="bracket_key_geom"
+              type="box"
+              pos="0.024 0.0 0.0"
+              size="0.006 0.008 0.016"
+              mass="0.010"
+              condim="4"
+              friction="1.8 0.08 0.01"
+              solref="0.004 1"
+              rgba="0.88 0.52 0.18 1"/>
+        <!-- Visual directional datum marker on +X key top for unambiguous 360-deg vision yaw -->
+        <geom name="bracket_datum_dot"
+              type="cylinder"
+              pos="0.023 0.0 0.0163"
+              size="0.0045 0.0004"
+              contype="0"
+              conaffinity="0"
+              rgba="0.08 0.20 0.72 1"/>
+    </body>
+
+    <!-- Target assembly fixture on table_top (+-5.0 mm nominal physical pocket with low 10 mm rails) -->
+    <!-- Center sits at (0.480, 0.240, 0.350) m inside both 3-DOF and 6-DOF workspaces -->
+    <body name="assembly_fixture" pos="0.480 0.240 0.350" euler="0 0 0">
+        <!-- Flush datum base pad (visual-only so Z_support matches table_surface_z_m = 0.350 m cleanly) -->
+        <geom name="fixture_datum_plate"
+              type="box"
+              pos="0.004 0 0.0004"
+              size="0.044 0.034 0.0004"
+              contype="0"
+              conaffinity="0"
+              rgba="0.16 0.20 0.28 1"/>
+        <!-- Low 10 mm locating guide rails (clear below closed finger pads at Z >= 0.362 m) -->
+        <geom name="fixture_rail_left"
+              type="box"
+              pos="0.002 0.029 0.005"
+              size="0.038 0.006 0.005"
+              rgba="0.18 0.38 0.68 1"/>
+        <geom name="fixture_rail_right"
+              type="box"
+              pos="0.002 -0.029 0.005"
+              size="0.038 0.006 0.005"
+              rgba="0.18 0.38 0.68 1"/>
+        <geom name="fixture_rail_back"
+              type="box"
+              pos="-0.033 0.0 0.005"
+              size="0.006 0.034 0.005"
+              rgba="0.18 0.38 0.68 1"/>
+        <!-- Split front stops leaving +-13 mm keyway around +X alignment key -->
+        <geom name="fixture_rail_front_pos"
+              type="box"
+              pos="0.041 0.024 0.005"
+              size="0.006 0.011 0.005"
+              rgba="0.18 0.38 0.68 1"/>
+        <geom name="fixture_rail_front_neg"
+              type="box"
+              pos="0.041 -0.024 0.005"
+              size="0.006 0.011 0.005"
+              rgba="0.18 0.38 0.68 1"/>
+        <!-- Visual target origin cross -->
+        <site name="fixture_target_site" pos="0 0 0.016" size="0.006" rgba="0.1 0.9 0.3 1"/>
+
+        <!-- Fixed reference marker rigidly attached to fixture (-0.110 m in X, table level) -->
+        <body name="reference_marker" pos="-0.110 0.0 0.001">
+            <geom name="marker_plate"
+                  type="box"
+                  size="0.030 0.030 0.001"
+                  contype="0"
+                  conaffinity="0"
+                  rgba="0.95 0.95 0.95 1"/>
+            <geom name="marker_border_n" type="box" pos="0.026 0 0.0012" size="0.004 0.030 0.0002" contype="0" conaffinity="0" rgba="0.08 0.08 0.08 1"/>
+            <geom name="marker_border_s" type="box" pos="-0.026 0 0.0012" size="0.004 0.030 0.0002" contype="0" conaffinity="0" rgba="0.08 0.08 0.08 1"/>
+            <!-- Bright green orientation key pad along marker +X edge for RGB detection -->
+            <geom name="marker_dir_pad"
+                  type="box"
+                  pos="0.014 0.0 0.0014"
+                  size="0.007 0.012 0.0002"
+                  contype="0"
+                  conaffinity="0"
+                  rgba="0.10 0.78 0.32 1"/>
+            <geom name="marker_corner_pad"
+                  type="box"
+                  pos="-0.012 0.012 0.0014"
+                  size="0.007 0.007 0.0002"
+                  contype="0"
+                  conaffinity="0"
+                  rgba="0.10 0.78 0.32 1"/>
+            <site name="marker_center_site" pos="0 0 0.001" size="0.005" rgba="0.1 0.8 0.3 1"/>
+        </body>
+    </body>
+</mujocoinclude>

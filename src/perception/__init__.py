@@ -5,6 +5,11 @@ from perception.back_projection import (
     backproject_pixels,
     backproject_to_world,
 )
+from perception.bracket_localisation import (
+    BracketLocaliser,
+    BracketPoseEstimate,
+    MarkerPoseEstimate,
+)
 from perception.calibration import CameraIntrinsics
 from perception.camera import RGBDCamera, RGBDFrame
 from perception.camera_config import CameraConfig, load_perception_config
@@ -28,13 +33,24 @@ from perception.localisation import (
     LocalisationResult,
     LocalisationStatus,
 )
+from perception.frames import (
+    FRAME_NAMES,
+    InspectionFrameTree,
+    TransformSE3,
+    pose_error_between,
+    rotation_matrix_to_yaw,
+    yaw_to_rotation_matrix,
+)
 from perception.point_cloud import PointCloud, generate_point_cloud, plot_point_cloud
 from perception.transforms import CameraExtrinsics
 
 __all__ = [
     "ALL_WORLD_DEFECT_SPECS",
+    "BracketLocaliser",
+    "BracketPoseEstimate",
     "COMPONENT_DEFECT_SPECS",
     "CameraConfig",
+    "MarkerPoseEstimate",
     "CameraExtrinsics",
     "CameraIntrinsics",
     "ComponentDefectSpec",
@@ -56,6 +72,12 @@ __all__ = [
     "load_perception_config",
     "ndc_to_metric_depth",
     "plot_point_cloud",
+    "FRAME_NAMES",
+    "InspectionFrameTree",
+    "TransformSE3",
+    "pose_error_between",
+    "rotation_matrix_to_yaw",
     "sanitize_metric_depth",
     "set_body_free_pose",
+    "yaw_to_rotation_matrix",
 ]

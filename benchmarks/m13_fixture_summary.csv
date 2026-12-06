@@ -1,0 +1,5 @@
+arm_type,condition,n_trials,executed,mean_xy_mm,std_xy_mm,mean_abs_yaw_deg,max_abs_yaw_deg,mean_tilt_deg,pass_5.0mm,ci95_5.0mm,pass_2.0mm,pass_1.0mm,pass_0.5mm
+3dof,aligned_yaw,10,10,2.973,1.293,4.919,21.419,1.919,8/10,"[49.02, 94.33]",2/10,0/10,0/10
+6dof,aligned_yaw,10,10,2.268,0.258,0.786,0.852,0.072,10/10,"[72.25, 100.0]",1/10,0/10,0/10
+3dof,randomised_yaw,10,10,5.594,1.341,59.695,120.701,3.953,0/10,"[0.0, 27.75]",0/10,0/10,0/10
+6dof,randomised_yaw,10,10,2.856,1.111,0.852,1.104,0.072,10/10,"[72.25, 100.0]",3/10,0/10,0/10

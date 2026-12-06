@@ -176,6 +176,9 @@ def _parse_scalar(raw: str) -> Any:
         value.startswith("'") and value.endswith("'")
     ):
         return value[1:-1]
+    if value.startswith("[") and value.endswith("]"):
+        inner = value[1:-1].strip()
+        return [_parse_scalar(item) for item in inner.split(",")] if inner else []
     lower = value.lower()
     if lower == "true":
         return True

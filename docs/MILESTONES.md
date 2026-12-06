@@ -1,6 +1,6 @@
 # Project Milestones — Completed History & Calibration-Aware Roadmap
 
-**Current Repository State:** **`M12.2` Complete** (`m12.1` tag at `21b256a`, `c57b89f` engineering fixes + repeatability, Wilson CI, failure analysis, and literature check), simulation only (`67` automated `unittest` cases passing on macOS with CGL context).
+**Current Repository State:** **`M13` Complete** (`m12.1` tag at `21b256a`, `M12.2` failure/CI closure, and `M13` precision fixture task + 3-DOF vs. 6-DOF reachability gate), simulation only (`76` automated `unittest` cases passing on macOS with CGL context).
 
 ---
 
@@ -31,13 +31,18 @@
   - *What was built:* Added `finger_width_m` and `min_clearance_m` checks (`src/manipulation/collision_checker.py`), opt-in `adaptive_approach_width` and joint-space `adaptive_placement` with inner-slot bin fallback (`src/manipulation/pick_and_place.py`, `src/verification/policy.py`), table-safe release retreat and stationarity safe-stop guards (`src/application/inspection_cell.py`), repeat-seed determinism verifier (`tools/check_determinism.py`), Wilson 95% confidence intervals (`tools/wilson_ci.py` integrated with `experiments/run_reliability_experiments.py`), `6` regression/determinism/CI unit tests (`tests/unit/test_m12_2_reliability_improvements.py`, bringing suite to `67` tests), `docs/M12_2_FAILURE_ANALYSIS.md`, and `docs/M12_2_LITERATURE_NOTE.md`.
   - *Evidence:* `c57b89f`, `tests/unit/test_m12_2_reliability_improvements.py`, `tools/wilson_ci.py`, `tools/check_determinism.py`, `docs/M12_2_FAILURE_ANALYSIS.md`, `docs/M12_2_LITERATURE_NOTE.md`.
 
+- **`M13` Precision Fixture Task, 5 Coordinate Frames & Arm Reachability Gate — Implemented (`Sim`):**
+  - *What was built:* Shared bracket/fixture/marker world (`simulation/models/fixture_world_common.xml`), matched `fixture_task_{3dof,6dof}.xml` scenes, `config/fixture_m13.yaml`, 6-DOF pose Jacobian & DLS pose IK (`src/manipulation/kinematics.py`), 5-frame `SE(3)` tree (`src/perception/frames.py`), camera-only RGB-D `BracketLocaliser` (`src/perception/bracket_localisation.py`), `FixturePlacementVerifier` (`src/manipulation/fixture_verification.py`), unified runner (`src/application/fixture_task.py`), `245`-query workspace/singularity comparison (`experiments/evaluate_6dof_workspace.py`), `40`-trial `10`-seed 3-DOF vs. 6-DOF fixture benchmark (`experiments/run_m13_fixture_experiments.py`), and `9` unit/integration tests.
+  - *Measured outcome:* `arm_3dof` failed full 6D pose reachability (`0/245`) and `randomised_yaw` placement (`0/10`, `59.7°` mean yaw error); `arm_6dof` passed `245/245` 6D IK (`239/245` collision-free) and `10/10` (`[72.25%, 100.0%]` CI) at `5.0 mm` across both `aligned_yaw` and `randomised_yaw`, saturating at `2.2–2.9 mm` (`0/10` at `<= 1.0 mm`) and unlocking the `6-DOF` gate for `M14`.
+  - *Evidence:* [`docs/M13_FIXTURE_REPORT.md`](M13_FIXTURE_REPORT.md), `benchmarks/m13_{workspace_comparison.json,fixture_results.json,fixture_summary.csv,fixture_comparison.png}`, `tests/{unit/test_m13_6dof_kinematics_and_frames.py,integration/test_m13_fixture_positioning.py}`.
+
 ---
 
-## Part B. Planned Milestones (`M13` through `M18`)
+## Part B. Planned Milestones (`M14` through `M18`)
 
-*(Note: `M12.2` is complete — see [`docs/M12_2_FAILURE_ANALYSIS.md`](M12_2_FAILURE_ANALYSIS.md) and [`docs/M12_2_LITERATURE_NOTE.md`](M12_2_LITERATURE_NOTE.md).)*
+*(Note: `M12.2` and `M13` are complete — see [`docs/M12_2_FAILURE_ANALYSIS.md`](M12_2_FAILURE_ANALYSIS.md), [`docs/M12_2_LITERATURE_NOTE.md`](M12_2_LITERATURE_NOTE.md), and [`docs/M13_FIXTURE_REPORT.md`](M13_FIXTURE_REPORT.md).)*
 
-### `M13` — Precision Fixture Task, Coordinate Frames & Arm Reachability Gate (Status: Planned)
+### `M13` — Precision Fixture Task, Coordinate Frames & Arm Reachability Gate (Status: Implemented — Sim; see Part A)
 - **Problem:** Coarse bin sorting (`±0.035 m` XY tolerance) hides small hand-eye calibration residuals and depth/pose estimation errors that fail precision assembly.
 - **Why it occurs:** Wide `15 cm x 27 cm` sorting bins absorb centimetres of error; lacking an explicit target fixture frame prevents measuring translational (`mm`) and angular (`deg`) clearance sensitivity.
 - **Work:** Model a generic machined bracket and target fixture in MuJoCo; formally define `robot_base`, `camera`, `fixture`, `component`, and `reference_marker` frames; command target poses in `fixture` frame; establish geometric success rules (`mm` and `deg`) evaluated against simulator ground truth; sweep fixture clearance as a control parameter; execute an explicit reachability and approach-orientation check on the current 3-DOF + yaw arm with a documented decision gate (upgrade to 6-DOF only if the check fails); lock numeric thresholds and minimum trial counts `N`.
@@ -153,8 +158,8 @@
 | Milestone | Focus | Indicative Estimate (Part-Time) | Status |
 |---|---|---|---|
 | `M1–M12.1` | Core cell, perception, inspection, verification, fault recovery, 10-seed eval | Prior baseline | Implemented (`m12.1` at `21b256a`) |
-| `M12.2` | Root-cause fixes, determinism check, Wilson CIs, failure note, literature check | Weeks 1–3 | **Implemented (`Sim`)** |
-| `M13` | Precision fixture task, frames, ground truth, thresholds, reachability gate | Weeks 4–6 | Planned |
+| `M12.2` | Root-cause fixes, determinism check, Wilson CIs, failure note, literature check | Weeks 1–3 | Implemented (`Sim`) |
+| `M13` | Precision fixture task, frames, ground truth, thresholds, reachability gate | Weeks 4–6 | **Implemented (`Sim`)** |
 | `M14` | Calibration, drift, sensor noise & error-budget sweeps | Weeks 7–12 | Planned |
 | `M14.5` | Physical webcam + printed marker-board shift validation | Weeks 11–13 | Planned |
 | `M15` | Pose-estimation comparison (YOLO+depth vs. CAD vs. learned) | Weeks 13–18 | Planned |

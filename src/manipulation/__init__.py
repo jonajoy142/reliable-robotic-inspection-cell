@@ -18,12 +18,20 @@ from manipulation.config import (
 )
 from manipulation.controller import JointLimitError, MoveResult, RobotController
 from manipulation.fault_injection import FaultConfig, FaultInjector, FaultType
+from manipulation.fixture_verification import (
+    FixturePlacementMetrics,
+    FixturePlacementVerifier,
+)
 from manipulation.gripper import GripperController, GripperLimitError, GripperStatus
 from manipulation.kinematics import (
     ForwardKinematics,
     IKResult,
     InverseKinematicsSolver,
     JointLimits,
+    PoseIKResult,
+    PoseInverseKinematicsSolver,
+    desired_vertical_gripper_rotation,
+    rotation_error_vector,
 )
 from manipulation.objects import ObjectContactSummary, ObjectManager, ObjectPose
 from manipulation.pick_and_place import PickAndPlaceExecutor, PickPlaceResult
@@ -46,6 +54,8 @@ __all__ = [
     "FaultConfig",
     "FaultInjector",
     "FaultType",
+    "FixturePlacementMetrics",
+    "FixturePlacementVerifier",
     "ForwardKinematics",
     "GraspState",
     "GraspVerificationResult",
@@ -71,6 +81,8 @@ __all__ = [
     "PlacementOutcome",
     "PlacementVerificationResult",
     "PlacementVerifier",
+    "PoseIKResult",
+    "PoseInverseKinematicsSolver",
     "RobotController",
     "SimulationConfig",
     "WorkspaceAnalyzer",
@@ -78,7 +90,9 @@ __all__ = [
     "WorkspaceConfig",
     "WorkspaceSample",
     "WorkspaceSummary",
+    "desired_vertical_gripper_rotation",
     "get_project_root",
     "load_model",
     "load_simulation_config",
+    "rotation_error_vector",
 ]

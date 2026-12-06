@@ -196,6 +196,24 @@ class ForwardKinematics:
         mujoco.mj_jacSite(self.model, data, jacp, None, self.site_id)
         return jacp[:, self.dof_adrs].copy()
 
+    def evaluate_pose(
+        self,
+        joint_angles_rad: Sequence[float] | np.ndarray,
+        data: mujoco.MjData | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Compute world-frame ``(position_m (3,), rotation_matrix (3, 3))`` for ``tool_tip``."""
+        target_data = self._scratch_data if data is None else data
+        pos = self.evaluate(joint_angles_rad, data=target_data)
+        rot = np.asarray(target_data.site_xmat[self.site_id], dtype=float).reshape(3, 3).copy()
+        return pos, rot
+
+    def compute_pose_jacobian(self, data: mujoco.MjData) -> np.ndarray:
+        """Return the ``6 x n_joints`` spatial Jacobian ``[J_pos; J_rot]`` in world frame."""
+        jacp = np.zeros((3, self.model.nv), dtype=float)
+        jacr = np.zeros((3, self.model.nv), dtype=float)
+        mujoco.mj_jacSite(self.model, data, jacp, jacr, self.site_id)
+        return np.vstack([jacp[:, self.dof_adrs], jacr[:, self.dof_adrs]]).copy()
+
 
 class InverseKinematicsSolver:
     """Numerical Damped Least Squares (DLS) IK solver using MuJoCo site Jacobians."""
@@ -401,3 +419,247 @@ class InverseKinematicsSolver:
 
         logger.info("IK failed for target %s: %s", target.tolist(), best_result.reason)
         return best_result
+
+
+def rotation_error_vector(target_rot: np.ndarray, current_rot: np.ndarray) -> np.ndarray:
+    """Compute shortest-path 3D axis-angle rotation error ``r_err`` aligning ``current_rot`` to ``target_rot``."""
+    r_err = np.asarray(target_rot, dtype=float) @ np.asarray(current_rot, dtype=float).T
+    quat = np.zeros(4, dtype=float)
+    mujoco.mju_mat2Quat(quat, r_err.reshape(9))
+    if quat[0] < 0.0:
+        quat = -quat
+    sin_half = float(np.linalg.norm(quat[1:4]))
+    cos_half = float(np.clip(quat[0], -1.0, 1.0))
+    if sin_half < 1e-12:
+        return np.zeros(3, dtype=float)
+    angle = 2.0 * math.atan2(sin_half, cos_half)
+    return (angle / sin_half) * quat[1:4]
+
+
+def desired_vertical_gripper_rotation(yaw_rad: float) -> np.ndarray:
+    """Return ``3 x 3`` world rotation with tool pointing down (``-Z``) at finger yaw ``yaw_rad``."""
+    c = math.cos(float(yaw_rad))
+    s = math.sin(float(yaw_rad))
+    # local +X = -Z_world, local +Y (jaw axis) = [-sin(yaw), cos(yaw), 0], local +Z = [cos(yaw), sin(yaw), 0].
+    return np.array(
+        [
+            [0.0, -s, c],
+            [0.0, c, s],
+            [-1.0, 0.0, 0.0],
+        ],
+        dtype=float,
+    )
+
+
+@dataclass(frozen=True)
+class PoseIKResult:
+    """Structured result from the full-pose 6-DOF Damped Least Squares IK solver."""
+
+    converged: bool
+    joint_angles_rad: np.ndarray
+    joint_angles_deg: np.ndarray
+    achieved_position: np.ndarray
+    achieved_rotation: np.ndarray
+    target_position: np.ndarray
+    target_rotation: np.ndarray
+    position_error_m: float
+    orientation_error_deg: float
+    min_singular_value: float
+    iterations: int
+    reason: str
+
+
+class PoseInverseKinematicsSolver:
+    """6-DOF full-pose Damped Least Squares IK solver matching ``tool_tip`` position and orientation."""
+
+    _ARM_FALLBACKS: tuple[tuple[float, float], ...] = (
+        (-0.55, 1.15),
+        (-0.35, 0.70),
+        (-0.85, 1.55),
+        (-0.20, 0.45),
+    )
+
+    def __init__(
+        self,
+        kinematics: ForwardKinematics,
+        damping: float = 0.04,
+        position_tolerance_m: float = 0.0005,
+        orientation_tolerance_deg: float = 0.50,
+        rotation_weight: float = 0.35,
+        max_iterations: int = 250,
+        max_step_rad: float = 0.15,
+    ) -> None:
+        if kinematics.num_joints < 6:
+            raise ValueError(
+                f"PoseInverseKinematicsSolver requires >= 6 joints, got {kinematics.num_joints}"
+            )
+        self.kinematics = kinematics
+        self.damping = float(damping)
+        self.position_tolerance_m = float(position_tolerance_m)
+        self.orientation_tolerance_deg = float(orientation_tolerance_deg)
+        self.rotation_weight = float(rotation_weight)
+        self.max_iterations = int(max_iterations)
+        self.max_step_rad = float(max_step_rad)
+        self._scratch_data = mujoco.MjData(kinematics.model)
+        self._base_anchor_xy = kinematics.get_joint_world_anchor(0)[:2]
+
+    def _validate_pose(
+        self,
+        target_pos: np.ndarray,
+        target_rot: np.ndarray,
+        q_rad: np.ndarray,
+        iterations: int,
+    ) -> PoseIKResult:
+        limits = self.kinematics.joint_limits
+        limits_ok, limit_msg = limits.check(q_rad)
+        pos, rot = self.kinematics.evaluate_pose(q_rad, self._scratch_data)
+        jac = self.kinematics.compute_pose_jacobian(self._scratch_data)
+        svals = np.linalg.svd(jac, compute_uv=False)
+        min_sv = float(np.min(svals)) if svals.size else 0.0
+
+        pos_err = float(np.linalg.norm(target_pos - pos))
+        rot_vec = rotation_error_vector(target_rot, rot)
+        ori_err_deg = math.degrees(float(np.linalg.norm(rot_vec)))
+        converged = (
+            limits_ok
+            and pos_err <= self.position_tolerance_m
+            and ori_err_deg <= self.orientation_tolerance_deg
+        )
+        if converged:
+            reason = f"Converged (pos={pos_err * 1000.0:.3f} mm, ori={ori_err_deg:.3f} deg) in {iterations} iters"
+        elif not limits_ok:
+            reason = f"Solution violated joint limits: {limit_msg}"
+        else:
+            reason = (
+                f"Did not converge within {iterations} iterations "
+                f"(pos={pos_err * 1000.0:.3f} mm, ori={ori_err_deg:.3f} deg)"
+            )
+        return PoseIKResult(
+            converged=converged,
+            joint_angles_rad=q_rad.copy(),
+            joint_angles_deg=np.degrees(q_rad),
+            achieved_position=pos,
+            achieved_rotation=rot,
+            target_position=target_pos.copy(),
+            target_rotation=target_rot.copy(),
+            position_error_m=pos_err,
+            orientation_error_deg=ori_err_deg,
+            min_singular_value=min_sv,
+            iterations=iterations,
+            reason=reason,
+        )
+
+    def _run_dls(
+        self,
+        target_pos: np.ndarray,
+        target_rot: np.ndarray,
+        seed_rad: np.ndarray,
+    ) -> PoseIKResult:
+        limits = self.kinematics.joint_limits
+        q = limits.clamp(seed_rad)
+        eye = np.eye(self.kinematics.num_joints, dtype=float)
+        lambda_sq = self.damping ** 2
+        w_vec = np.array([1.0, 1.0, 1.0, self.rotation_weight, self.rotation_weight, self.rotation_weight])
+
+        best_q = q.copy()
+        best_cost = float("inf")
+        iterations = 0
+
+        for it in range(1, self.max_iterations + 1):
+            pos, rot = self.kinematics.evaluate_pose(q, self._scratch_data)
+            p_err = target_pos - pos
+            r_err = rotation_error_vector(target_rot, rot)
+            pos_norm = float(np.linalg.norm(p_err))
+            ori_deg = math.degrees(float(np.linalg.norm(r_err)))
+            cost = pos_norm + self.rotation_weight * float(np.linalg.norm(r_err))
+            if cost < best_cost:
+                best_cost = cost
+                best_q = q.copy()
+
+            if pos_norm <= self.position_tolerance_m and ori_deg <= self.orientation_tolerance_deg:
+                return self._validate_pose(target_pos, target_rot, q, iterations)
+
+            iterations = it
+            jac = self.kinematics.compute_pose_jacobian(self._scratch_data)
+            jac_w = jac * w_vec[:, None]
+            err_w = np.concatenate([p_err, r_err]) * w_vec
+
+            normal_mat = jac_w.T @ jac_w + lambda_sq * eye
+            rhs = jac_w.T @ err_w
+            if float(np.linalg.norm(rhs)) < 1e-9:
+                break
+
+            dq = np.linalg.solve(normal_mat, rhs)
+            max_comp = float(np.max(np.abs(dq)))
+            if max_comp > self.max_step_rad:
+                dq = dq * (self.max_step_rad / max_comp)
+            next_q = limits.clamp(q + dq)
+            if float(np.linalg.norm(next_q - q)) < 1e-9:
+                q = next_q
+                break
+            q = next_q
+
+        res = self._validate_pose(target_pos, target_rot, q, iterations)
+        if res.converged:
+            return res
+        best_res = self._validate_pose(target_pos, target_rot, best_q, iterations)
+        cur_score = res.position_error_m + 0.01 * math.radians(res.orientation_error_deg)
+        best_score = best_res.position_error_m + 0.01 * math.radians(best_res.orientation_error_deg)
+        return best_res if best_score < cur_score else res
+
+    def _fallback_seeds(self, target_pos: np.ndarray, target_rot: np.ndarray) -> list[np.ndarray]:
+        dx = float(target_pos[0] - self._base_anchor_xy[0])
+        dy = float(target_pos[1] - self._base_anchor_xy[1])
+        base_yaw = math.atan2(dy, dx) if (abs(dx) > 1e-6 or abs(dy) > 1e-6) else 0.0
+        # Target palm normal points along target_rot[:, 2] in world XY.
+        tool_z = target_rot[:, 2]
+        desired_yaw = math.atan2(float(tool_z[1]), float(tool_z[0]))
+        yaw_diff = (base_yaw - desired_yaw + math.pi) % (2.0 * math.pi) - math.pi
+
+        seeds: list[np.ndarray] = []
+        for sh, el in self._ARM_FALLBACKS:
+            wp = 0.5 * math.pi - (sh + el)
+            q = np.zeros(self.kinematics.num_joints, dtype=float)
+            q[0] = base_yaw
+            q[1] = sh
+            q[2] = el
+            q[3] = 0.0
+            q[4] = wp
+            q[5] = yaw_diff
+            seeds.append(q)
+        return seeds
+
+    def solve(
+        self,
+        target_position: Sequence[float] | np.ndarray,
+        target_rotation: np.ndarray,
+        initial_angles_rad: Sequence[float] | np.ndarray | None = None,
+        try_fallback_seeds: bool = True,
+    ) -> PoseIKResult:
+        """Solve 6-DOF full pose IK matching position ``(3,)`` and rotation ``(3, 3)``."""
+        t_pos = np.asarray(target_position, dtype=float)
+        t_rot = np.asarray(target_rotation, dtype=float)
+        if t_pos.shape != (3,) or t_rot.shape != (3, 3):
+            raise ValueError("target_position must be (3,) and target_rotation must be (3, 3)")
+        if not np.all(np.isfinite(t_pos)) or not np.all(np.isfinite(t_rot)):
+            raise ValueError("Target pose contains non-finite values")
+
+        limits = self.kinematics.joint_limits
+        seed = (
+            np.zeros(self.kinematics.num_joints, dtype=float)
+            if initial_angles_rad is None
+            else limits.clamp(initial_angles_rad)
+        )
+        best = self._run_dls(t_pos, t_rot, seed)
+        if best.converged or not try_fallback_seeds:
+            return best
+
+        for fb in self._fallback_seeds(t_pos, t_rot):
+            cand = self._run_dls(t_pos, t_rot, fb)
+            if cand.converged:
+                return cand
+            cand_score = cand.position_error_m + 0.01 * math.radians(cand.orientation_error_deg)
+            best_score = best.position_error_m + 0.01 * math.radians(best.orientation_error_deg)
+            if cand_score < best_score:
+                best = cand
+        return best
