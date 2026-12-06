@@ -14,6 +14,7 @@ from verification.policy import (
     BIN_SLOT_OFFSETS,
     allocate_bin_slot,
     enforce_inspection_safety_policy,
+    get_alternate_bin_slots,
     resolve_sort_destination,
 )
 
@@ -29,5 +30,6 @@ __all__ = [
     "PlacementVerifier",
     "allocate_bin_slot",
     "enforce_inspection_safety_policy",
+    "get_alternate_bin_slots",
     "resolve_sort_destination",
 ]

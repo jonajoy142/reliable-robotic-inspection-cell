@@ -153,7 +153,7 @@ reliable-robotic-inspection-cell/
 
 ## Development Status
 
-**Current stage:** **Milestones 1–12.1 Implemented & Validated (`61` passing tests, `10`-seed / `140`-trial benchmark)** — 3-DOF MuJoCo inspection cell with `1280 x 960` overhead RGB-D sensing, `YOLO11n-seg` multi-object 3D localisation, 5-shape random-location `CrackCNN` defect classification, camera-only `DetectionValidator`, independent `GraspVerifier` & `PlacementVerifier`, bounded fault recovery, structured `InspectionRecord` audit logs, and validated Baseline-vs-Proposed reliability benchmarks (`Validation: PASSED`).
+**Current stage:** **Milestones 1–12.2 Implemented & Validated (`65` passing tests, `10`-seed / `140`-trial benchmark)** — 3-DOF MuJoCo inspection cell with `1280 x 960` overhead RGB-D sensing, `YOLO11n-seg` multi-object 3D localisation, 5-shape random-location `CrackCNN` defect classification, camera-only `DetectionValidator`, independent `GraspVerifier` & `PlacementVerifier`, collision-aware approach width & placement clearance planning, bounded fault recovery, structured `InspectionRecord` audit logs, and validated Baseline-vs-Proposed reliability benchmarks (`Validation: PASSED`).
 
 > **Start here for the full plain-language & deep technical guide:** [`docs/COMPLETE_SYSTEM_AND_RELIABILITY_GUIDE.md`](docs/COMPLETE_SYSTEM_AND_RELIABILITY_GUIDE.md)
 
@@ -162,14 +162,14 @@ reliable-robotic-inspection-cell/
 - **3-DOF arm, parallel-jaw gripper, 6 parts & 3 sorting bins** ([`simulation/models/inspection_cell.xml`](simulation/models/inspection_cell.xml), [`config/simulation.yaml`](config/simulation.yaml)): Base at `(-0.100, 0.000, 0.180) m`, shoulder pivot at `Z = 0.540 m`, reach `0.850 m` (`L1 = 0.450 m`, `L2 = 0.400 m`), symmetric `gripper_tendon` (`0.000..0.090 m`), `6` dynamic `freejoint` parts (`part_block`, `part_block_2`, `part_cylinder`, `part_cylinder_2`, `part_small_block`, `part_small_block_2`), `3` 3-slot bins (`pass_bin` `(0.270, 0.305) m`, `defect_bin` `(0.450, 0.305) m`, `uncertain_bin` `(0.630, 0.305) m`), and `overhead_rgbd_camera` (`1280 x 960 px`, `fovy = 52.000°`, `fx = fy = 984.146 px`).
 - **RGB-D perception, YOLO segmentation & 5-shape defect CNN** (`src/perception/`): Pinhole calibration, OpenGL-to-OpenCV optical transform, `[0.100, 3.000] m` depth sanitisation, vectorised back-projection, fine-tuned `yolo11n-seg` (`mps` GPU, `Box mAP@50 = 1.000`, `Mask mAP@50 = 1.000`), `CrackCNN` (`100.000%` test accuracy across `line`, `l_shape`, `cross`, `branch`, and `chip` defects at random surface locations), and procedural randomiser ([`defect_randomiser.py`](src/perception/defect_randomiser.py)).
 - **Independent verification, validation & structured records (M10)** (`src/inspection/`, `src/verification/`, `src/manipulation/verification.py`): Camera-only `DetectionValidator` (confidence `>= 0.250`, bin-zone exclusion, height check, duplicate IoU `< 0.450`), `enforce_inspection_safety_policy()` (`UNCERTAIN` never elevated to `PASS`), `GraspVerifier` + `PlacementVerifier`, and JSON/CSV `InspectionRecord` audit trails.
-- **Fault injection, bounded recovery & M12.1 10-seed benchmarks** (`src/recovery/`, `src/application/`, [`experiments/run_reliability_experiments.py`](experiments/run_reliability_experiments.py)): `ReliableInspectionRunner` comparing identically seeded `baseline` vs `proposed` modes across `4` perception faults + `5` manipulation faults (`10` seeds, `140` trials, automated `validate_experiment_integrity()` check) with bounded retries (`max_pick_retries = 2`, `max_reobserve_attempts = 1`) and `FAILED_SAFE_STOP` guarantees (`100.000%` recovery on `localisation_offset`, `90.909%` on `missed_detection`, `98.333%` vs `76.667%` task success on `false_positive_bin`, and `50.000%` vs `0.000%` on `low_friction_slip` clutter).
+- **Fault injection, bounded recovery & M12.2 10-seed benchmarks** (`src/recovery/`, `src/application/`, [`experiments/run_reliability_experiments.py`](experiments/run_reliability_experiments.py)): `ReliableInspectionRunner` comparing identically seeded `baseline` vs `proposed` modes across `4` perception faults + `5` manipulation faults (`10` seeds, `140` trials, automated `validate_experiment_integrity()` check) with collision-aware adaptive approach width & placement clearance (`>= 4.5–6.0 mm` planning margins), bounded retries (`max_pick_retries = 2`, `max_reobserve_attempts = 1`), and `FAILED_SAFE_STOP` guarantees (**`100.000%`** task/placement success on `nominal_randomised`, `false_positive_bin`, `missed_detection`, and `localisation_offset`, vs `98.333%` / `80.000%` / `81.667%` / `0.000%` baseline, plus **`60.000%`** vs `0.000%` on `low_friction_slip` clutter).
 
 > **Note:** ROS 2 middleware nodes (`interfaces/`, `launch/`) and Agentic LLM task planning (`src/task_planning/`) are architectural placeholders planned for subsequent milestones.
 
 ### Quick Start (macOS / `.venv_cv`)
 
 ```bash
-# Run complete automated test suite (61 unit, integration, and system tests)
+# Run complete automated test suite (65 unit, integration, and system tests)
 # Note: offscreen MuJoCo rendering tests require an active macOS OpenGL/CGL context
 ./.venv_cv/bin/python -m unittest discover -s tests -v
 
@@ -182,7 +182,7 @@ reliable-robotic-inspection-cell/
 # Run randomised 6-part sorting (random poses + 5-shape random cracks) with JSON records
 ./.venv_cv/bin/python scripts/yolo_vision_guided_pick_demo.py --headless --randomise --seed 7 --report benchmarks/latest_run.json
 
-# Run M12.1 10-seed Baseline vs Proposed reliability benchmarks, integrity check & plot
+# Run M12.2 10-seed Baseline vs Proposed reliability benchmarks, integrity check & plot
 ./.venv_cv/bin/python experiments/run_reliability_experiments.py
 ```
 

@@ -50,7 +50,11 @@ from recovery import (
     RecoveryPolicy,
     apply_perception_fault,
 )
-from verification import allocate_bin_slot, enforce_inspection_safety_policy
+from verification import (
+    allocate_bin_slot,
+    enforce_inspection_safety_policy,
+    get_alternate_bin_slots,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -304,7 +308,27 @@ class ReliableInspectionRunner:
         dt = float(model.opt.timestep)
         observe_rad = np.radians(self.perc_cfg.observe_arm_angles_deg)
 
-        def safe_return_to_pose(angles_rad: np.ndarray) -> None:
+        def safe_return_to_pose(
+            angles_rad: np.ndarray,
+            release_held_on_table: bool = False,
+        ) -> None:
+            if release_held_on_table:
+                safe_xy = (
+                    self.sim_cfg.pick_and_place.default_destination_x_m,
+                    self.sim_cfg.pick_and_place.default_destination_y_m,
+                )
+                safe_z = (
+                    self.sim_cfg.pick_and_place.table_surface_z_m
+                    + self.sim_cfg.pick_and_place.lift_height_m
+                )
+                drop_z = self.sim_cfg.pick_and_place.table_surface_z_m + 0.055
+                ok_xy, _ = executor._move_ee_to(
+                    [safe_xy[0], safe_xy[1], safe_z], 0.7, viewer, realtime
+                )
+                if ok_xy:
+                    executor._move_ee_to(
+                        [safe_xy[0], safe_xy[1], drop_z], 0.5, viewer, realtime
+                    )
             gripper.open(viewer=viewer, realtime=realtime)
             res = arm.move_to_rad(
                 angles_rad,
@@ -369,6 +393,11 @@ class ReliableInspectionRunner:
             return disturbed_rgb, report
 
         bin_counts: dict[str, int] = {"PASS": 0, "DEFECT": 0, "UNCERTAIN": 0}
+        occupied_bin_slots: dict[str, set[tuple[float, float]]] = {
+            "PASS": set(),
+            "DEFECT": set(),
+            "UNCERTAIN": set(),
+        }
         records: list[InspectionRecord] = []
         rejected_details: list[dict[str, object]] = []
         completed_sim_bodies: set[str] = set()
@@ -461,9 +490,20 @@ class ReliableInspectionRunner:
             if destination_xy is None:
                 dest_bin_label = decision
                 _, selected_xy = allocate_bin_slot(decision, bin_counts)
+                if mode == "proposed":
+                    all_alts = get_alternate_bin_slots(decision, selected_xy)
+                    used = occupied_bin_slots.get(decision, set())
+                    unoccupied_alts = tuple(s for s in all_alts if s not in used)
+                    if selected_xy in used and unoccupied_alts:
+                        selected_xy = unoccupied_alts[0]
+                        unoccupied_alts = tuple(s for s in unoccupied_alts[1:] if s != selected_xy)
+                    alt_dest_slots = unoccupied_alts
+                else:
+                    alt_dest_slots = ()
             else:
                 dest_bin_label = "CUSTOM"
                 selected_xy = destination_xy
+                alt_dest_slots = ()
 
             inject_manip_fault = (
                 scenario.manipulation_fault.fault_type != FaultType.NONE
@@ -498,6 +538,7 @@ class ReliableInspectionRunner:
                 )
                 if active_fault.fault_type != FaultType.NONE:
                     manipulation_faults_injected += 1
+                use_adaptive = mode == "proposed"
                 pick_res = executor.execute(
                     object_name=sim_body,
                     destination_xy=selected_xy,
@@ -505,9 +546,17 @@ class ReliableInspectionRunner:
                     viewer=viewer,
                     realtime=realtime,
                     estimated_object_xyz=current_det.estimated_center_world_m,
+                    adaptive_approach_width=use_adaptive,
+                    adaptive_placement=use_adaptive,
+                    alternate_destinations_xy=alt_dest_slots,
                 )
 
                 if pick_res.success:
+                    selected_xy = pick_res.destination_xy
+                    if dest_bin_label in occupied_bin_slots:
+                        occupied_bin_slots[dest_bin_label].add(
+                            (round(selected_xy[0], 4), round(selected_xy[1], 4))
+                        )
                     completed_sim_bodies.add(sim_body)
                     handled_sim_bodies.add(sim_body)
                     if recovery_history:
@@ -533,7 +582,12 @@ class ReliableInspectionRunner:
                 rec_t0 = time.perf_counter()
                 attempt += 1
                 observation_attempts += 1
-                safe_return_to_pose(observe_rad)
+                still_holding = bool(
+                    pick_res.grasp_verification is not None
+                    and pick_res.grasp_verification.is_grasped
+                    and pick_res.failure_stage in ("TRANSPORT", "PLACE_DESCEND")
+                )
+                safe_return_to_pose(observe_rad, release_held_on_table=still_holding)
                 image_rgb, rec_report = observe_once(observation_attempts)
                 rejected_details.extend(r.to_dict() for r in rec_report.rejected)
 
@@ -546,16 +600,43 @@ class ReliableInspectionRunner:
                     and float(np.linalg.norm(d.estimated_center_world_m[:2] - body_xy)) <= 0.12
                 ]
                 if same_class:
-                    current_det = min(
+                    next_det = min(
                         same_class,
                         key=lambda d: float(np.linalg.norm(d.estimated_center_world_m[:2] - body_xy)),
                     )
+                    shift_m = float(
+                        np.linalg.norm(
+                            next_det.estimated_center_world_m[:2]
+                            - current_det.estimated_center_world_m[:2]
+                        )
+                    )
+                    unchanged_geometric_abort = (
+                        pick_res.failure_stage == "APPROACH"
+                        and shift_m <= 0.015
+                        and (
+                            pick_res.reason.startswith("IK failed")
+                            or pick_res.reason.startswith("Unsafe target rejected")
+                        )
+                    )
+                    current_det = next_det
                     loc_err = float(
                         np.linalg.norm(
                             current_det.estimated_center_world_m
                             - objects.get_pose(sim_body).position_m
                         )
                     )
+                    if unchanged_geometric_abort:
+                        recovery_history.append(
+                            RecoveryAttempt(
+                                attempt_number=len(recovery_history) + 1,
+                                trigger_stage=pick_res.failure_stage or "EXECUTION",
+                                trigger_reason=pick_res.reason,
+                                action_taken="unreachable_or_collision_safe_stop",
+                                recovered=False,
+                                duration_s=time.perf_counter() - rec_t0,
+                            )
+                        )
+                        break
                     recovery_history.append(
                         RecoveryAttempt(
                             attempt_number=len(recovery_history) + 1,
@@ -588,7 +669,16 @@ class ReliableInspectionRunner:
             else:
                 handled_sim_bodies.add(sim_body)
                 if mode == "proposed":
-                    safe_return_to_pose(np.radians(self.sim_cfg.simulation.initial_angles_deg))
+                    still_holding_final = bool(
+                        pick_res is not None
+                        and pick_res.grasp_verification is not None
+                        and pick_res.grasp_verification.is_grasped
+                        and pick_res.failure_stage in ("TRANSPORT", "PLACE_DESCEND")
+                    )
+                    safe_return_to_pose(
+                        np.radians(self.sim_cfg.simulation.initial_angles_deg),
+                        release_held_on_table=still_holding_final,
+                    )
                 final_status = "FAILED_SAFE_STOP"
                 failure_reason = pick_res.reason if pick_res is not None else "Unknown execution failure"
 

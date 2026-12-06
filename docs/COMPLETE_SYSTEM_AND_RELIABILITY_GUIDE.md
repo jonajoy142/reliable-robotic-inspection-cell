@@ -1,7 +1,7 @@
 # Complete System Architecture, Reliability Engineering & Debugging Guide
 
 **Project:** Reliable Vision-Guided Robotic Inspection and Manipulation Cell  
-**Simulator:** MuJoCo (`simulation/models/inspection_cell.xml`) | **Hardware Target:** Apple Silicon M4 (`16 GB` Unified Memory, `mps` GPU) | **Automated Tests:** `61` passing (`tests/`)
+**Simulator:** MuJoCo (`simulation/models/inspection_cell.xml`) | **Hardware Target:** Apple Silicon M4 (`16 GB` Unified Memory, `mps` GPU) | **Automated Tests:** `65` passing (`tests/`)
 
 > **How to read this document:** Every section starts in **plain, everyday language** so you can understand the intuition and explain it confidently to anyone, followed immediately by the **exact engineering math, thresholds, file paths, and code details** needed to defend it to a senior robotics engineer.
 
@@ -196,8 +196,8 @@ flowchart TD
 - **Configuration & Model:** [`config/simulation.yaml`](../config/simulation.yaml), [`simulation/models/inspection_cell.xml`](../simulation/models/inspection_cell.xml).
 - **Main Sorting Application:** [`scripts/yolo_vision_guided_pick_demo.py`](../scripts/yolo_vision_guided_pick_demo.py) (plus milestone demos: `check_model.py`, `vision_guided_pick_demo.py`, `yolo_crack_inspection_demo.py`, `yolo_object_stacking_demo.py`, `fault_injection_demo.py`, etc.).
 - **Dataset / Training / Benchmark Scripts:** [`experiments/generate_yolo_dataset.py`](../experiments/generate_yolo_dataset.py), [`experiments/train_yolo.py`](../experiments/train_yolo.py), [`experiments/generate_crack_dataset.py`](../experiments/generate_crack_dataset.py), [`experiments/train_crack_classifier.py`](../experiments/train_crack_classifier.py), [`experiments/run_reliability_experiments.py`](../experiments/run_reliability_experiments.py).
-- **Automated Tests (`61` total):**
-  - `tests/unit/` (`39` tests): kinematics, controller limits, gripper, collision checker, workspace, model/config, objects/verifiers, perception math, M10 `test_inspection_and_verification.py`, and M12.1 `test_m12_experiment_validation.py` (verifies fault injection, bitwise seed equivalence between `baseline`/`proposed`, and exact recovery accounting).
+- **Automated Tests (`65` total):**
+  - `tests/unit/` (`43` tests): kinematics, controller limits, gripper, collision checker, workspace, model/config, objects/verifiers, perception math, M10 `test_inspection_and_verification.py`, M12.1 `test_m12_experiment_validation.py`, and M12.2 `test_m12_2_reliability_improvements.py` (covers finger-width/clearance margins, adaptive bin-front recovery, `uncertain_bin` overhang placement, and vertical safe retreat).
   - `tests/integration/` (`16` tests): controller collision/accuracy, physical grasping/slip/drop, RGB-D rendering & localisation, and M11 `test_m11_fault_recovery.py`.
   - `tests/system/` (`6` tests): IK system, pick-and-place E2E, and geometric vision-guided pick.
 
@@ -243,37 +243,38 @@ Imagine crash-testing a car: you don't wait for a highway accident—you test sp
   - Best validation accuracy: **`100.000%` (`1.0000`)**.
   - Held-out test loss: **`0.017`** (`0.0174`) | Test accuracy: **`100.000%`** (`150` normal / `0` false crack / `0` missed cracks / `150` detected cracks; Precision `1.000`, Recall `1.000`, F1 `1.000`).
 
-### B. M12.1 Validated 10-Seed Reliability Benchmarks (`experiments/run_reliability_experiments.py`)
-To move beyond small 3-seed checks, `M12.1` expands testing to **`10` independent random seeds** (`[7, 17, 27, 37, 47, 57, 67, 77, 87, 97]`, **`140` complete MuJoCo trials** across `7` scenarios and `2` modes) with `randomise=True` enabled on **every** scenario, and enforces automated integrity assertions (`validate_experiment_integrity()`) via explicit runtime counters (`perception_faults_injected`, `manipulation_faults_injected`, `recovery_attempted_events`, `recovery_succeeded_events`):
+### B. M12.1 / M12.2 Validated 10-Seed Reliability Benchmarks (`experiments/run_reliability_experiments.py`)
+Expanding from `3` to **`10` independent random seeds** (`[7, 17, 27, 37, 47, 57, 67, 77, 87, 97]`, **`140` complete MuJoCo trials** across `7` scenarios and `2` modes) with `randomise=True` enabled on **every** scenario initially uncovered two concrete defects in `M12.1`: (`1`) `seed = 57` `forearm_link` bin-overhang collision when placing `part_small_block` into `uncertain_bin` (`(0.630, 0.365) m`, capping `nominal_randomised`, `false_positive_bin`, and `missed_detection` at `98.333%`), and (`2`) `low_friction_slip` recovery hitting `defect_bin_front` with `0.080 m` wide jaws on `seed = 37` (`50.000%` recovery).
 
-- **Plain-Language Validation Guarantees (`Validation: PASSED`):**
-  1. **Every fault actually fires at runtime:** `apply_perception_fault()` and `FaultInjector` record exact injection events (`10/10` trials in every faulted scenario, and `30/30` attempts in `persistent_missed_grasp`).
-  2. **Fair Baseline vs. Proposed comparison:** Both modes reset to identical per-seed randomised table poses and procedural crack geometries and iterate targets in canonical `(X, Y)` spatial order.
-  3. **Honest recovery & quarantine accounting:** `recovery_success_rate_pct` equals `100.000 * recovery_succeeded_events / recovery_attempted_events` (counting every recovery trigger, including re-observe passes and unrecoverable clutter collisions), and `uncertain_glare` records `0` false `PASS`es across all `20` trials.
+In **M12.2**, without modifying `Baseline` behaviour or relaxing any benchmark metric:
+- `CollisionChecker` gained `finger_width_m` and `min_clearance_m` (`mj_geomDistance`) planning checks (`>= 4.5 mm`–`6.0 mm` safety margins against PD servo droop & joint-space interpolation arcs).
+- `Proposed` gained `adaptive_approach_width` (narrowing wide `0.080 m` jaws down to `>= width + 0.012 m` only when finger pads approach obstacles), `adaptive_placement` (joint-space descent verification + inner-slot fallback `get_alternate_bin_slots` inside the same bin + occupied-slot tracking + vertical retreat on abort), table-safe drop before re-observation when holding after placement failure, and immediate safe-stop on unchanged unreachable `APPROACH` targets.
 
-Exact metrics from [`benchmarks/reliability_summary.csv`](../benchmarks/reliability_summary.csv) and [`benchmarks/reliability_results.json`](../benchmarks/reliability_results.json):
+Exact M12.2 metrics (`Validation: PASSED`, `quarantine_safety_violations = 0`) from [`benchmarks/reliability_summary.csv`](../benchmarks/reliability_summary.csv) and [`benchmarks/reliability_results.json`](../benchmarks/reliability_results.json):
 
 | Scenario | Mode | Trials / Expected Parts | Processed | Succeeded | Recovered | Failed Records | Rejected Noise | Faults Inj | Task Success Rate | Grasp Success Rate | Placement Success Rate | Recovery Rate | Mean Trial Time ± Std (s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `nominal_randomised` | `baseline` | `10 / 60` | `60` | `59` | `0` | `1` | `0` | `0` | `98.333%` | `100.000%` | `98.333%` | `N/A` | `11.856 ± 0.446` |
-| `nominal_randomised` | `proposed` | `10 / 60` | `60` | `59` | `0` | `1` | `5` | `0` | `98.333%` | `100.000%` | `98.333%` | `0.000%` (`0/1`) | `11.864 ± 0.408` |
-| `false_positive_bin` | `baseline` | `10 / 60` | `70` | `46` | `0` | `24` | `0` | `10` | `76.667%` | `72.857%` | `65.714%` | `N/A` | `10.570 ± 0.945` |
-| `false_positive_bin` | `proposed` | `10 / 60` | `60` | `59` | `0` | `1` | `15` | `10` | **`98.333%`** | **`100.000%`** | **`98.333%`** | `0.000%` (`0/1`) | `11.857 ± 0.379` |
-| `missed_detection` | `baseline` | `10 / 60` | `50` | `49` | `0` | `1` | `0` | `10` | `81.667%` | `100.000%` | `98.000%` | `N/A` | `9.954 ± 0.244` |
-| `missed_detection` | `proposed` | `10 / 60` | `60` | `59` | `10` | `1` | `54` | `10` | **`98.333%`** | **`100.000%`** | **`98.333%`** | **`90.909%`** (`10/11`) | `12.295 ± 0.301` |
-| `localisation_offset` | `baseline` | `10 / 10` | `10` | `0` | `0` | `10` | `0` | `10` | `0.000%` | `0.000%` | `0.000%` | `N/A` | `2.044 ± 0.276` |
-| `localisation_offset` | `proposed` | `10 / 10` | `10` | `10` | `10` | `0` | `80` | `10` | **`100.000%`** | **`100.000%`** | **`100.000%`** | **`100.000%`** (`10/10`) | `4.821 ± 0.569` |
-| `low_friction_slip` | `baseline` | `10 / 10` | `10` | `0` | `0` | `10` | `0` | `10` | `0.000%` | `50.000%` | `0.000%` | `N/A` | `1.785 ± 0.239` |
-| `low_friction_slip` | `proposed` | `10 / 10` | `10` | `5` | `5` | `5` | `94` | `10` | **`50.000%`** | **`60.000%`** | **`50.000%`** | **`50.000%`** (`5/10`) | `4.341 ± 0.723` |
-| `persistent_missed_grasp` | `baseline` | `10 / 10` | `10` | `0` | `0` | `10` | `0` | `10` | `0.000%` | `0.000%` | `0.000%` | `N/A` | `1.872 ± 0.259` |
-| `persistent_missed_grasp` | `proposed` | `10 / 10` | `10` | `0` | `0` | `10` *(Safe Stop)* | `120` | `30` | `0.000%` | `0.000%` | `0.000%` | `0.000%` *(Bounded, `0/10`)* | `6.347 ± 0.992` |
-| `uncertain_glare` | `baseline` | `10 / 10` | `10` | `10` | `0` | `0` | `0` | `10` | `100.000%` (`1` `UNCERTAIN`, `0` false `PASS`) | `100.000%` | `100.000%` | `N/A` | `2.651 ± 0.250` |
-| `uncertain_glare` | `proposed` | `10 / 10` | `10` | `10` | `0` | `0` | `40` | `10` | `100.000%` (`1` `UNCERTAIN`, `0` false `PASS`) | `100.000%` | `100.000%` | `N/A` | `2.630 ± 0.241` |
+| `nominal_randomised` | `baseline` | `10 / 60` | `60` | `59` | `0` | `1` | `0` | `0` | `98.333%` | `100.000%` | `98.333%` | `N/A` | `12.635 ± 0.598` |
+| `nominal_randomised` | `proposed` | `10 / 60` | `60` | **`60`** | `0` | **`0`** | `0` | `0` | **`100.000%`** | **`100.000%`** | **`100.000%`** | `N/A` | `13.035 ± 0.361` |
+| `false_positive_bin` | `baseline` | `10 / 60` | `70` | `48` | `0` | `22` | `0` | `10` | `80.000%` | `75.714%` | `68.571%` | `N/A` | `11.995 ± 0.838` |
+| `false_positive_bin` | `proposed` | `10 / 60` | `60` | **`60`** | `0` | **`0`** | `10` | `10` | **`100.000%`** | **`100.000%`** | **`100.000%`** | `N/A` | `11.825 ± 0.271` |
+| `missed_detection` | `baseline` | `10 / 60` | `50` | `49` | `0` | `1` | `0` | `10` | `81.667%` | `100.000%` | `98.000%` | `N/A` | `9.855 ± 0.224` |
+| `missed_detection` | `proposed` | `10 / 60` | `60` | **`60`** | `10` | **`0`** | `50` | `10` | **`100.000%`** | **`100.000%`** | **`100.000%`** | **`100.000%`** (`10/10`) | `12.306 ± 0.323` |
+| `localisation_offset` | `baseline` | `10 / 10` | `10` | `0` | `0` | `10` | `0` | `10` | `0.000%` | `0.000%` | `0.000%` | `N/A` | `2.038 ± 0.286` |
+| `localisation_offset` | `proposed` | `10 / 10` | `10` | **`10`** | `10` | `0` | `80` | `10` | **`100.000%`** | **`100.000%`** | **`100.000%`** | **`100.000%`** (`10/10`) | `4.847 ± 0.554` |
+| `low_friction_slip` | `baseline` | `10 / 10` | `10` | `0` | `0` | `10` | `0` | `10` | `0.000%` | `50.000%` | `0.000%` | `N/A` | `1.801 ± 0.231` |
+| `low_friction_slip` | `proposed` | `10 / 10` | `10` | **`6`** | `6` | `4` | `94` | `10` | **`60.000%`** | **`70.000%`** | **`60.000%`** | **`60.000%`** (`6/10`) | `4.521 ± 0.871` |
+| `persistent_missed_grasp` | `baseline` | `10 / 10` | `10` | `0` | `0` | `10` | `0` | `10` | `0.000%` | `0.000%` | `0.000%` | `N/A` | `1.818 ± 0.271` |
+| `persistent_missed_grasp` | `proposed` | `10 / 10` | `10` | `0` | `0` | `10` *(Safe Stop)* | `120` | `30` | `0.000%` | `0.000%` | `0.000%` | `0.000%` *(Bounded, `0/10`)* | `6.613 ± 1.054` |
+| `uncertain_glare` | `baseline` | `10 / 10` | `10` | `10` | `0` | `0` | `0` | `10` | `100.000%` (`1` `UNCERTAIN`, `0` false `PASS`) | `100.000%` | `100.000%` | `N/A` | `2.720 ± 0.250` |
+| `uncertain_glare` | `proposed` | `10 / 10` | `10` | `10` | `0` | `0` | `40` | `10` | `100.000%` (`1` `UNCERTAIN`, `0` false `PASS`) | `100.000%` | `100.000%` | `N/A` | `2.656 ± 0.251` |
 
-#### What 10 Randomised Seeds Uncovered (Hidden by 3-Seed Tests)
-1. **`low_friction_slip` drops from `100.000%` (fixed pose) to `50.000%` in randomised clutter:** In MuJoCo (`mu = 0.020`), half the baseline lifts actually picked the block briefly before dropping it mid-air during `TRANSPORT_VERIFICATION` (`grasp_success_rate = 50.000%`, `placement_success_rate = 0.000%`). In `proposed` recovery across `10` random clutter layouts, a slipped block sometimes landed near neighboring parts/table boundaries (hitting collision/IK bounds on retry in `3` seeds) or dropped during transport retry, while clean recoveries (`5/10`) succeeded completely vs `0/10` baseline.
-2. **Real `uncertain_bin` arm overhang edge case on `seed = 57` (`1/60` ceiling):** In `nominal_randomised`, `false_positive_bin`, and `missed_detection`, `seed = 57` scored `part_small_block` as naturally `UNCERTAIN` (`p_crack = 0.471`), routing it toward `uncertain_bin` `(0.630, 0.305) m`. Lowering there caused `forearm_link` to graze adjacent bin geometry, so `CollisionChecker` safely aborted placement (`98.333%` instead of `100.000%`). Notice `DetectionValidator` + `max_reobserve_attempts = 1` still recovered `10/10` injected faults in `false_positive_bin` and `missed_detection` (`10/11 = 90.909%` including that unrecoverable collision), and `localisation_offset` achieved `10/10 = 100.000%` across all `10` seeds.
-3. **`uncertain_glare` across random line cracks (`defect_overrides={"part_block": "line"}`):** With fixed contrast wash (`w = 0.760`), `1` seed (`seed = 67`) scored `UNCERTAIN` (`p_crack = 0.520`) while the other `9` seeds scored `DEFECT` (`p_crack = 0.783..1.000`) depending on random crack orientation—with **`0` false `PASS`es** across all `20` trials.
+#### M12.2 Improvements, Remaining Physical Failures & Trade-offs
+1. **`uncertain_bin` overhang & nominal placement solved (`98.333% -> 100.000%`):** `Proposed` eliminated the `seed = 57` failure across `nominal_randomised`, `false_positive_bin`, and `missed_detection` (`180/180` parts placed cleanly across all three 6-part scenarios, lifting `missed_detection` recovery from `90.909%` to `100.000%`), while preserving the `98.333%` / `80.000%` / `81.667%` `Baseline` control failure.
+2. **`low_friction_slip` improved (`50.000% -> 60.000%`) with 4 honest physical limits remaining:**
+   - **Fixed (`seed = 37`):** After dropping in front of `defect_bin_front` `(0.467, 0.107) m`, `adaptive_approach_width` narrowed jaws cleanly below `0.062 m` (`>= 4.5 mm` wall clearance), turning `seed = 37` into `RECOVERED_SUCCESS`.
+   - **Remaining failures (`seeds 27, 47, 57, 97`):** Four physical 3-DOF cell limits remain genuinely unrecoverable and terminate via `FAILED_SAFE_STOP`: `seed = 27` dropped `1.6 cm` against `uncertain_bin_front` where a closed finger pad + half-block thickness overlaps the `0.046 m` bin wall without a 4th wrist-yaw DOF; `seed = 47` ejected outside `task_bounds`; `seed = 97` ejected to `(0.770, -0.229) m` beyond the `0.850 m` arm reach; `seed = 57` dropped mid-air directly inside `defect_bin`, outside the safe open-table pick region.
+3. **Trade-offs:** Checking `mj_geomDistance` along joint-space waypoints and performing bounded safe-retreats adds minimal planning overhead (`nominal_randomised` mean time `13.035 s` vs `12.635 s` baseline; `persistent_missed_grasp` safe-stop `6.613 s`), while `seed = 97` stops after 1 unchanged unreachable retry instead of repeating identical failing IK moves.
 
 *(Chart saved at [`benchmarks/reliability_comparison.png`](../benchmarks/reliability_comparison.png).)*
 
@@ -298,7 +299,7 @@ Exact metrics from [`benchmarks/reliability_summary.csv`](../benchmarks/reliabil
 ## 8. Exact Commands to Run Every Demo, Test & Benchmark
 
 ```bash
-# 1. Run ALL 61 unit, integration, and system tests (use .venv_cv for PyTorch/Ultralytics)
+# 1. Run ALL 65 unit, integration, and system tests (use .venv_cv for PyTorch/Ultralytics)
 ./.venv_cv/bin/python -m unittest discover -s tests -v
 
 # 2. Verify MuJoCo XML joint and dynamic object topology
@@ -329,10 +330,10 @@ Exact metrics from [`benchmarks/reliability_summary.csv`](../benchmarks/reliabil
    **A:** `DetectionValidator` knows nothing about MuJoCo body names—it assigns vision IDs purely by spatial order (`det_01_block`, `det_02_block`). Only when handing the grasp over to MuJoCo's physical verifier does the simulator bridge look up the nearest remaining body of that class (`_resolve_sim_body_for_verification`), while the arm still targets strictly `estimated_center_world_m` from YOLO.
 
 3. **Q: When a grasp fails, why move all the way back to the overhead camera to re-observe instead of just retrying the exact same `(X, Y, Z)` blindly?**  
-   **A:** If the first grasp missed because of `LOCALISATION_OFFSET`, or if a low-friction slip nudged the part `3 cm` sideways across the table, re-grasping the *stale* `(X, Y, Z)` fails identically. Moving safely back to `observe_arm_angles_deg`, snapping a fresh RGB-D image, and running `DetectionValidator` refreshes `(X, Y, Z)` from live visual evidence (turning `0.000%` into `100.000%` across `10` randomised seeds on `localisation_offset`, and recovering `50.000%` vs `0.000%` baseline even when low-friction slips scatter parts across random table clutter).
+   **A:** If the first grasp missed because of `LOCALISATION_OFFSET`, or if a low-friction slip nudged the part `3 cm` sideways across the table, re-grasping the *stale* `(X, Y, Z)` fails identically. Moving safely back to `observe_arm_angles_deg`, snapping a fresh RGB-D image, and running `DetectionValidator` refreshes `(X, Y, Z)` from live visual evidence (turning `0.000%` into `100.000%` across `10` randomised seeds on `localisation_offset`, and recovering `60.000%` vs `0.000%` baseline even when low-friction slips scatter parts across random table clutter and near bin walls).
 
 4. **Q: How do you prevent infinite retry loops or unsafe behaviour when hardware breaks permanently?**  
-   **A:** `RecoveryPolicy` enforces hard integer bounds (`max_pick_retries = 2`, `max_reobserve_attempts = 1`), and `handled_sim_bodies` records parts that exhausted retries. In `persistent_missed_grasp`, the robot attempts `1` initial pick + `2` bounded re-observe/retries (`6.347 s` mean across `10` seeds), parks safely at `initial_angles_deg` with open jaws, logs `FAILED_SAFE_STOP`, and exits cleanly—zero infinite loops.
+   **A:** `RecoveryPolicy` enforces hard integer bounds (`max_pick_retries = 2`, `max_reobserve_attempts = 1`), `handled_sim_bodies` records parts that exhausted retries, and unchanged unreachable `APPROACH` targets (`seed = 97`) trigger immediate `unreachable_or_collision_safe_stop`. In `persistent_missed_grasp`, the robot attempts `1` initial pick + `2` bounded re-observe/retries (`6.613 s` mean across `10` seeds), parks safely at `initial_angles_deg` with open jaws, logs `FAILED_SAFE_STOP`, and exits cleanly—zero infinite loops.
 
 5. **Q: Why didn't you just lower the CNN threshold from `0.700` to `0.500` to stop `UNCERTAIN` classifications?**  
    **A:** Lowering the confidence floor compromises factory safety by letting borderline guesses leak into `pass_bin`. Instead, we fixed the *data* (crop augmentation + 5 crack shapes across all 3 parts) while preserving the `0.700` quarantine band (`enforce_inspection_safety_policy` strictly routes anything below `0.700` normal or ambiguous to `uncertain_bin`). In `uncertain_glare`, `0` blurred defective parts were ever routed to `PASS`.
@@ -351,7 +352,7 @@ Exact metrics from [`benchmarks/reliability_summary.csv`](../benchmarks/reliabil
 ## 10. Honest Scope, Simulation Assumptions & Limitations
 
 - **Simulation-only metrics:** Every metric in Section 6 comes from MuJoCo physics (`dt = 0.002 s`) with clean pinhole optics and fixed overhead lighting, **not** physical hardware trials.
-- **Sample size:** The M12.1 validated benchmark covers `10` random seeds (`[7, 17, 27, 37, 47, 57, 67, 77, 87, 97]`, `140` total trials across `7` fully randomised scenarios and `2` modes). Larger seed sweeps (`30–50+` seeds) would narrow confidence intervals even further and motivate multi-bin collision-free IK planning for edge poses like `seed = 57` in `uncertain_bin`.
+- **Sample size:** The M12.1 / M12.2 validated benchmark covers `10` random seeds (`[7, 17, 27, 37, 47, 57, 67, 77, 87, 97]`, `140` total trials across `7` fully randomised scenarios and `2` modes). Larger seed sweeps (`30–50+` seeds) would narrow confidence intervals even further.
 - **Fixed visual classes & textures:** `YOLO11n-seg` and `CrackCNN` rely on synthetic MuJoCo appearances (`red box`, `cyan cylinder`, `yellow small_block`, dark surface geoms). Changing object colours, lighting, or camera mount height requires dataset regeneration or domain randomisation.
 - **3-DOF upright assumption:** The 3-DOF arm has vertical down-pointing jaws only (`no wrist pitch/roll`), so parts must rest upright inside `Y in [-0.260, 0.080] m` and cannot be picked from arbitrary side orientations.
 - **No ROS 2 / Agentic LLM live yet:** `src/task_planning/` and `interfaces/`/`launch/` are preserved as modular architectural placeholders for future milestones (M13+ Agentic Inspection Layer).

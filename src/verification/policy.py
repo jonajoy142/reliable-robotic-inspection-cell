@@ -65,3 +65,19 @@ def allocate_bin_slot(
     dx, dy = BIN_SLOT_OFFSETS[count % len(BIN_SLOT_OFFSETS)]
     bin_counts[normalized] = count + 1
     return bin_name, (round(bx + dx, 4), round(by + dy, 4))
+
+
+def get_alternate_bin_slots(
+    decision: str,
+    primary_xy: tuple[float, float],
+) -> tuple[tuple[float, float], ...]:
+    """Return remaining slots in the same sorting bin, closest/highest-clearance first."""
+    normalized = decision if decision in BIN_CENTERS_XY else "UNCERTAIN"
+    _, (bx, by) = resolve_sort_destination(normalized)
+    # Order from closest (-0.060 m) to middle (0.000 m) to farthest (+0.060 m).
+    candidates = (
+        (round(bx, 4), round(by - 0.060, 4)),
+        (round(bx, 4), round(by, 4)),
+        (round(bx, 4), round(by + 0.060, 4)),
+    )
+    return tuple(slot for slot in candidates if slot != (round(primary_xy[0], 4), round(primary_xy[1], 4)))

@@ -125,6 +125,22 @@ class CollisionChecker:
         self._table_box_ids = self._resolve_geom_ids(
             self.table_geoms, mujoco.mjtGeom.mjGEOM_BOX
         )
+        self._robot_all_ids = tuple(
+            (name, gid)
+            for name in sorted(self.robot_geoms)
+            if (gid := mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, name)) != -1
+        )
+        self._table_all_ids = tuple(
+            (name, gid)
+            for name in sorted(self.table_geoms)
+            if (gid := mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, name)) != -1
+        )
+        finger_adrs: list[int] = []
+        for jname in ("left_finger_joint", "right_finger_joint"):
+            jid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, jname)
+            if jid != -1:
+                finger_adrs.append(int(self.model.jnt_qposadr[jid]))
+        self._finger_qpos_adrs = tuple(finger_adrs)
 
     def _resolve_geom_ids(
         self, names: frozenset[str], geom_type: int
@@ -174,11 +190,13 @@ class CollisionChecker:
         self,
         data: mujoco.MjData,
         run_forward: bool = False,
+        min_clearance_m: float = 0.0,
     ) -> CollisionReport:
         """Inspect contacts in ``data`` and return a structured ``CollisionReport``."""
         if run_forward:
             mujoco.mj_forward(self.model, data)
 
+        effective_thresh = max(self.contact_distance_threshold_m, float(min_clearance_m))
         robot_table: list[ContactPair] = []
         self_cols: list[ContactPair] = []
         others: list[ContactPair] = []
@@ -187,7 +205,7 @@ class CollisionChecker:
         for idx in range(data.ncon):
             contact = data.contact[idx]
             dist = float(contact.dist)
-            if dist > self.contact_distance_threshold_m:
+            if dist > effective_thresh:
                 continue
 
             geom1 = self._geom_name(int(contact.geom1))
@@ -230,7 +248,7 @@ class CollisionChecker:
                     box_mat=data.geom_xmat[box_id].reshape(3, 3),
                     box_half=self.model.geom_size[box_id],
                 )
-                if signed_dist <= self.contact_distance_threshold_m:
+                if signed_dist <= effective_thresh:
                     seen_table_pairs.add(pair_key)
                     robot_table.append(
                         ContactPair(
@@ -240,6 +258,29 @@ class CollisionChecker:
                             category="robot_table",
                         )
                     )
+
+        # When a planning clearance margin (> 0) is requested, also measure exact signed
+        # separation between non-colliding robot and table/bin geoms (e.g. finger pads vs walls).
+        if effective_thresh > 0.0:
+            dist_cutoff = effective_thresh + 0.01
+            for r_name, r_id in self._robot_all_ids:
+                for t_name, t_id in self._table_all_ids:
+                    pair_key = frozenset((r_name, t_name))
+                    if pair_key in seen_table_pairs:
+                        continue
+                    dist = float(
+                        mujoco.mj_geomDistance(self.model, data, r_id, t_id, dist_cutoff, None)
+                    )
+                    if dist <= effective_thresh:
+                        seen_table_pairs.add(pair_key)
+                        robot_table.append(
+                            ContactPair(
+                                geom1=r_name,
+                                geom2=t_name,
+                                distance_m=dist,
+                                category="robot_table",
+                            )
+                        )
 
         has_table = len(robot_table) > 0
         has_self = len(self_cols) > 0
@@ -265,7 +306,10 @@ class CollisionChecker:
         )
 
     def check_configuration(
-        self, joint_angles_rad: Sequence[float] | np.ndarray
+        self,
+        joint_angles_rad: Sequence[float] | np.ndarray,
+        finger_width_m: float | None = None,
+        min_clearance_m: float = 0.0,
     ) -> CollisionReport:
         """Evaluate collisions for a candidate joint configuration without mutating live state."""
         angles = np.asarray(joint_angles_rad, dtype=float)
@@ -275,5 +319,13 @@ class CollisionChecker:
             )
         mujoco.mj_resetData(self.model, self._scratch_data)
         self._scratch_data.qpos[self.kinematics.qpos_adrs] = angles
+        if finger_width_m is not None and len(self._finger_qpos_adrs) == 2:
+            half_width = max(0.0, 0.5 * float(finger_width_m))
+            for adr in self._finger_qpos_adrs:
+                self._scratch_data.qpos[adr] = half_width
         mujoco.mj_forward(self.model, self._scratch_data)
-        return self.check_state(self._scratch_data, run_forward=False)
+        return self.check_state(
+            self._scratch_data,
+            run_forward=False,
+            min_clearance_m=min_clearance_m,
+        )
