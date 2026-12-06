@@ -1,7 +1,6 @@
 # Project Milestones — Completed History & Calibration-Aware Roadmap
 
-**Current Repository State:** `HEAD` at `c57b89f` (`M12.2` **Partial**), simulation only (`65` automated `unittest` cases passing on macOS with CGL context).  
-**Baseline Tag:** `m12.1` points to annotated commit `21b256a` (`61` tests).
+**Current Repository State:** **`M12.2` Complete** (`m12.1` tag at `21b256a`, `c57b89f` engineering fixes + repeatability, Wilson CI, failure analysis, and literature check), simulation only (`67` automated `unittest` cases passing on macOS with CGL context).
 
 ---
 
@@ -28,28 +27,15 @@
   - *What was built:* Camera-only `DetectionValidator` and vision IDs (`src/inspection/validation.py`), `InspectionRecord` JSON/CSV audit trails (`src/inspection/record.py`), `UNCERTAIN` quarantine safety policy (`src/verification/policy.py`), 4 perception faults + bounded recovery policy (`src/recovery/`), `ReliableInspectionRunner` (`src/application/inspection_cell.py`), and 10-seed (`140`-trial) comparative benchmark + integrity validator (`experiments/run_reliability_experiments.py`, `61` tests).
   - *Evidence:* `21b256a` (tag `m12.1`), `tests/unit/test_inspection_and_verification.py`, `test_m12_experiment_validation.py`, `tests/integration/test_m11_fault_recovery.py`, historical `21b256a:benchmarks/reliability_summary.csv`.
 
-- **`M12.2` Root-Cause Failures, Adaptive Placement/Approach & Verification Gaps — Partial (`HEAD c57b89f` + `tools/wilson_ci.py`):**
-  - *Completed on `HEAD` (`c57b89f` + `tools/wilson_ci.py`):* Added `finger_width_m` and `min_clearance_m` checks (`src/manipulation/collision_checker.py`), opt-in `adaptive_approach_width` and joint-space `adaptive_placement` with inner-slot bin fallback (`src/manipulation/pick_and_place.py`, `src/verification/policy.py`), table-safe release retreat and stationarity safe-stop guards (`src/application/inspection_cell.py`), `4` deterministic unit regression tests (`tests/unit/test_m12_2_reliability_improvements.py`, bringing suite to `65` tests), `tools/wilson_ci.py` for 95% Wilson intervals, and traced `false_positive_bin` `baseline` `46/60 -> 48/60` delta to shared vertical retreat cleanup in `c57b89f`.
-  - *Remaining open in `M12.2` (see Part B below):* Repeat-seed determinism test (`YOLO` + `mps` vs. MuJoCo), formal 1-page failure-analysis note, and calibration-monitoring literature check.
+- **`M12.2` Root-Cause Failures, Determinism Audit, Wilson CIs & Literature Check — Implemented (`Sim`):**
+  - *What was built:* Added `finger_width_m` and `min_clearance_m` checks (`src/manipulation/collision_checker.py`), opt-in `adaptive_approach_width` and joint-space `adaptive_placement` with inner-slot bin fallback (`src/manipulation/pick_and_place.py`, `src/verification/policy.py`), table-safe release retreat and stationarity safe-stop guards (`src/application/inspection_cell.py`), repeat-seed determinism verifier (`tools/check_determinism.py`), Wilson 95% confidence intervals (`tools/wilson_ci.py` integrated with `experiments/run_reliability_experiments.py`), `6` regression/determinism/CI unit tests (`tests/unit/test_m12_2_reliability_improvements.py`, bringing suite to `67` tests), `docs/M12_2_FAILURE_ANALYSIS.md`, and `docs/M12_2_LITERATURE_NOTE.md`.
+  - *Evidence:* `c57b89f`, `tests/unit/test_m12_2_reliability_improvements.py`, `tools/wilson_ci.py`, `tools/check_determinism.py`, `docs/M12_2_FAILURE_ANALYSIS.md`, `docs/M12_2_LITERATURE_NOTE.md`.
 
 ---
 
-## Part B. Open & Planned Milestones (`M12.2 Remaining` through `M18`)
+## Part B. Planned Milestones (`M13` through `M18`)
 
-### `M12.2` — Complete Failure Analysis, Determinism Verification, Confidence Intervals & Literature Check (Status: Partial)
-- **Problem:** Simulation benchmark runs on Apple Silicon `mps` showed baseline drift (`46/60 -> 48/60` between `21b256a` and `c57b89f`), `10`-trial rows have wide statistical uncertainty, and `M12.1` left unresolved failures (`uncertain_bin` overhang, `low_friction_slip`, nominal placement).
-- **Why it occurs:** `YOLO`/`mps` floating-point scheduling, coupled multi-part state across failed picks (`PLACE_DESCEND` exit posture), and unmodelled geometric margins create run-to-run sensitivity and clutter edge failures.
-- **Work:**
-  - Completed (`c57b89f`): tag `m12.1` at `21b256a`; resolve `uncertain_bin` overhang placement (`seed=57`) and `seed=37` bin-front approach collision; add `4` regression tests (`tests/unit/test_m12_2_reliability_improvements.py`); add `tools/wilson_ci.py`.
-  - Remaining: run identical seeds twice under controlled `torch`/`YOLO` settings to isolate MuJoCo vs. `YOLO`/`mps` determinism; capture per-stage logging (detected vs. ground-truth pose, IK target vs. reached pose, gripper state, object pose after grasp/lift/transport/release, final vs. target) across failing cases classified cleanly as perception, tracking, slip, collision, or verifier error; complete triage summary of `uncertain_bin` and `low_friction_slip`; integrate Wilson CIs into experiment reports; complete calibration-monitoring literature check.
-- **Deliverables:** One-page failure-analysis note (`docs/`), repeat-seed determinism regression check, `tools/wilson_ci.py` (done) integrated with `run_reliability_experiments.py`, and literature check note summarizing existing methods and reuse choices.
-- **Acceptance criteria:** Every identified failure mode has a documented root cause and deterministic reproducing test, repeat-seed variance is quantified, and benchmark outputs include 95% Wilson CIs.
-- **Metrics:** Run-to-run delta across identical seeds (m, rate), per-stage error attribution, 95% Wilson CIs per condition.
-- **Tests:** `tests/unit/test_m12_2_reliability_improvements.py` (`4` tests done) + repeat-seed determinism check.
-- **Portfolio evidence:** Git tag `m12.1`, regression suite (`65+` tests), `tools/wilson_ci.py`, failure-analysis note, literature note.
-- **Depends on:** Nothing (`M12.1`).
-
----
+*(Note: `M12.2` is complete — see [`docs/M12_2_FAILURE_ANALYSIS.md`](M12_2_FAILURE_ANALYSIS.md) and [`docs/M12_2_LITERATURE_NOTE.md`](M12_2_LITERATURE_NOTE.md).)*
 
 ### `M13` — Precision Fixture Task, Coordinate Frames & Arm Reachability Gate (Status: Planned)
 - **Problem:** Coarse bin sorting (`±0.035 m` XY tolerance) hides small hand-eye calibration residuals and depth/pose estimation errors that fail precision assembly.
@@ -167,7 +153,7 @@
 | Milestone | Focus | Indicative Estimate (Part-Time) | Status |
 |---|---|---|---|
 | `M1–M12.1` | Core cell, perception, inspection, verification, fault recovery, 10-seed eval | Prior baseline | Implemented (`m12.1` at `21b256a`) |
-| `M12.2` | Root-cause fixes, determinism check, Wilson CIs, failure note, literature check | Weeks 1–3 | **Partial** (`c57b89f` + `tools/wilson_ci.py`) |
+| `M12.2` | Root-cause fixes, determinism check, Wilson CIs, failure note, literature check | Weeks 1–3 | **Implemented (`Sim`)** |
 | `M13` | Precision fixture task, frames, ground truth, thresholds, reachability gate | Weeks 4–6 | Planned |
 | `M14` | Calibration, drift, sensor noise & error-budget sweeps | Weeks 7–12 | Planned |
 | `M14.5` | Physical webcam + printed marker-board shift validation | Weeks 11–13 | Planned |

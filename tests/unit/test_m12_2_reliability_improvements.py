@@ -6,11 +6,14 @@ from pathlib import Path
 import sys
 import unittest
 
-_SRC_DIR = Path(__file__).resolve().parents[2] / "src"
-if str(_SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(_SRC_DIR))
+_ROOT_DIR = Path(__file__).resolve().parents[2]
+_SRC_DIR = _ROOT_DIR / "src"
+for _p in (_SRC_DIR, _ROOT_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import mujoco  # noqa: E402
+import numpy as np  # noqa: E402
 
 from manipulation import (  # noqa: E402
     CollisionChecker,
@@ -24,6 +27,7 @@ from manipulation import (  # noqa: E402
     load_simulation_config,
 )
 from perception import set_body_free_pose  # noqa: E402
+from tools.wilson_ci import summarize_results, wilson_ci  # noqa: E402
 from verification import allocate_bin_slot, get_alternate_bin_slots  # noqa: E402
 
 
@@ -138,6 +142,47 @@ class TestM122ReliabilityImprovements(unittest.TestCase):
         self.assertEqual(
             get_alternate_bin_slots("UNCERTAIN", slot0),
             ((0.63, 0.245), (0.63, 0.305)),
+        )
+
+    def test_wilson_ci_intervals_and_results_summary(self) -> None:
+        rate0, lo0, hi0 = wilson_ci(0, 10)
+        self.assertAlmostEqual(rate0, 0.0, places=3)
+        self.assertAlmostEqual(lo0, 0.0, places=3)
+        self.assertAlmostEqual(hi0, 27.753, places=3)
+
+        rate60, lo60, hi60 = wilson_ci(60, 60)
+        self.assertAlmostEqual(rate60, 100.0, places=3)
+        self.assertAlmostEqual(lo60, 93.983, places=3)
+        self.assertAlmostEqual(hi60, 100.0, places=3)
+
+        rows = summarize_results(_ROOT_DIR / "benchmarks" / "reliability_results.json")
+        self.assertEqual(len(rows), 14)
+        for row in rows:
+            self.assertLessEqual(row["wilson_95_low_pct"], row["task_rate_pct"])
+            self.assertLessEqual(row["task_rate_pct"], row["wilson_95_high_pct"])
+
+    def test_seeded_pick_and_place_execution_is_bitwise_deterministic(self) -> None:
+        results = []
+        for _ in range(2):
+            _, model, data, _, _, _, executor = self._build_cell()
+            set_body_free_pose(model, data, "part_small_block", (0.6446, 0.0330, 0.368), 0.1)
+            mujoco.mj_forward(model, data)
+            alt_slots = get_alternate_bin_slots("UNCERTAIN", (0.630, 0.365))
+            res = executor.execute(
+                object_name="part_small_block",
+                destination_xy=(0.630, 0.365),
+                adaptive_placement=True,
+                alternate_destinations_xy=alt_slots,
+            )
+            self.assertTrue(res.success, msg=res.reason)
+            results.append(res)
+
+        np.testing.assert_allclose(results[0].final_object_xyz, results[1].final_object_xyz, atol=1e-12)
+        self.assertEqual(results[0].destination_xy, results[1].destination_xy)
+        assert results[0].grasp_verification is not None and results[1].grasp_verification is not None
+        self.assertEqual(
+            results[0].grasp_verification.opening_width_m,
+            results[1].grasp_verification.opening_width_m,
         )
 
 

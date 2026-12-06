@@ -18,8 +18,9 @@ import numpy as np  # noqa: E402
 
 _ROOT_DIR = Path(__file__).resolve().parents[1]
 _SRC_DIR = _ROOT_DIR / "src"
-if str(_SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(_SRC_DIR))
+for _p in (_SRC_DIR, _ROOT_DIR):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 from application import ReliableInspectionRunner  # noqa: E402
 from inspection import InspectionRunSummary  # noqa: E402
@@ -30,6 +31,7 @@ from recovery import (  # noqa: E402
     PerceptionFaultType,
     RecoveryPolicy,
 )
+from tools.wilson_ci import wilson_ci  # noqa: E402
 
 logger = logging.getLogger(__name__)
 BENCHMARKS_DIR = _ROOT_DIR / "benchmarks"
@@ -437,13 +439,15 @@ def main() -> None:
 
     save_comparison_plot(summary_rows, plot_path, num_seeds=len(seeds))
 
-    print("\n==================== M12.1 VALIDATION & BENCHMARK SUMMARY ====================")
+    print("\n==================== M12.2 VALIDATION & BENCHMARK SUMMARY ====================")
     print(f"Seeds ({len(seeds)}): {list(seeds)} | Validation: {validation['status']}")
     print(
-        f"{'Scenario':24s} | {'Mode':8s} | {'TaskOK%':8s} | {'Grasp%':8s} | {'Place%':8s} | {'Recov%':8s} | {'Inj':4s} | {'Fail':4s} | {'Time(s)':8s}"
+        f"{'Scenario':24s} | {'Mode':8s} | {'TaskOK%':8s} | {'Task 95% Wilson CI':20s} | {'Grasp%':8s} | {'Place%':8s} | {'Recov%':8s} | {'Inj':4s} | {'Fail':4s} | {'Time(s)':8s}"
     )
-    print("-" * 102)
+    print("-" * 125)
     for row in summary_rows:
+        _, ci_lo, ci_hi = wilson_ci(row["succeeded_parts"], max(1, row["expected_parts"]))
+        ci_str = f"[{ci_lo:6.3f}%, {ci_hi:7.3f}%]"
         rec_str = (
             f"{row['recovery_success_rate_pct']:.3f}%"
             if row["recovery_success_rate_pct"] is not None
@@ -452,7 +456,7 @@ def main() -> None:
         inj = row["perception_faults_injected"] + row["manipulation_faults_injected"]
         print(
             f"{row['scenario']:24s} | {row['mode']:8s} | {row['task_success_rate_pct']:7.3f}% | "
-            f"{row['grasp_success_rate_pct']:7.3f}% | {row['placement_success_rate_pct']:7.3f}% | "
+            f"{ci_str:20s} | {row['grasp_success_rate_pct']:7.3f}% | {row['placement_success_rate_pct']:7.3f}% | "
             f"{rec_str:8s} | {inj:4d} | {row['failed_parts']:4d} | {row['mean_trial_time_s']:8.3f}"
         )
     print("==============================================================================")

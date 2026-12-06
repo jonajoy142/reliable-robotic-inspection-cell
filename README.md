@@ -7,8 +7,8 @@ Today, this repository implements a MuJoCo-simulated vision-guided inspection an
 ## Status
 
 - **Domain:** **Simulation only** (MuJoCo physics `dt = 0.002 s`; no physical robot validation exists yet).
-- **Automated Tests:** **`65` passing** via `unittest` (`43` unit, `16` integration, `6` system on commit `c57b89f`; macOS offscreen `RGBDCamera` tests require an active OpenGL/CGL context).
-- **Milestones:** Last fully completed milestone is **`M12.1`** (`21b256a`, annotated tag `m12.1`). **`M12.2` is Partially Complete** at `HEAD` (`c57b89f`): engineering fixes and `4` regression tests are merged, while repeat-seed `YOLO`/`mps` determinism testing, the standalone failure-analysis note, and the calibration-monitoring literature check remain open.
+- **Automated Tests:** **`67` passing** via `unittest` (`45` unit, `16` integration, `6` system; macOS offscreen `RGBDCamera` tests require an active OpenGL/CGL context).
+- **Milestones:** **`M12.2` Complete** (built on annotated tag `m12.1` at `21b256a` and baseline `docs-baseline`): adaptive placement/approach fixes (`c57b89f`), `6` M12.2 regression/determinism/Wilson tests, repeat-seed determinism check (`tools/check_determinism.py`), Wilson 95% CIs (`tools/wilson_ci.py`), failure-analysis note (`docs/M12_2_FAILURE_ANALYSIS.md`), and calibration-monitoring literature check (`docs/M12_2_LITERATURE_NOTE.md`). Ready to begin **`M13`**.
 
 ---
 
@@ -24,7 +24,7 @@ Today, this repository implements a MuJoCo-simulated vision-guided inspection an
 | Synthetic crack randomiser & `CrackCNN` defect routing (`PASS`/`DEFECT`/`UNCERTAIN`) | `src/perception/defect_randomiser.py`, `crack_inspector.py`, `models/crack_classifier/best.pt` | Implemented (Sim only) |
 | Independent grasp/placement verifiers, camera validation, safety quarantine, JSON/CSV records | `src/manipulation/verification.py`, `src/inspection/`, `src/verification/policy.py`, `tests/unit/test_inspection_and_verification.py` | Implemented (Sim) |
 | 4 perception + 5 manipulation fault injectors & bounded recovery runner (`baseline` vs `proposed`) | `src/recovery/`, `src/manipulation/fault_injection.py`, `src/application/inspection_cell.py`, `tests/integration/test_m11_fault_recovery.py` | Implemented (Sim) |
-| Adaptive approach width & collision-aware bin placement (`proposed` mode) + 10-seed benchmark | `c57b89f`, `tests/unit/test_m12_2_reliability_improvements.py`, `experiments/run_reliability_experiments.py`, `tools/wilson_ci.py` | Partial (`M12.2`) |
+| Adaptive approach width & collision-aware placement, repeatability verification & Wilson CIs (`M12.2`) | `tests/unit/test_m12_2_reliability_improvements.py`, `experiments/run_reliability_experiments.py`, `tools/{wilson_ci.py,check_determinism.py}`, `docs/M12_2_{FAILURE_ANALYSIS,LITERATURE_NOTE}.md` | Implemented (Sim) |
 | ROS 2 wrapper (`interfaces/`, `launch/`), C++ module, CI, physical robot, LLM/VLM controller | Empty `interfaces/`, `launch/`, `.github/workflows/`, `src/task_planning/__init__.py` | Not found / Planned |
 
 ---
@@ -58,7 +58,7 @@ Exact counts from `benchmarks/reliability_results.json` and `benchmarks/reliabil
 ## Known Limitations
 
 - **Low-friction slip limits (`6/10` in `proposed`):** In `benchmarks/reliability_results.json`, `seeds 27, 47, 57, 97` remain unrecoverable under the 3-DOF + yaw cell (`seed=27` rests `1.6 cm` from `uncertain_bin_front`, `seed=47` exits `task_bounds`, `seed=57` drops directly inside `defect_bin`, `seed=97` exits `0.850 m` reach) and halt via `FAILED_SAFE_STOP`.
-- **`M12.1` `uncertain_bin` overhang & nominal placement (`seed=57`):** `baseline` still fails `59/60` on `seed=57` due to `forearm_link` grazing `uncertain_bin_left`/`defect_bin_right` at slot `(0.630, 0.365) m`; `c57b89f` mitigates this in `proposed` via inner-slot fallback (`(0.630, 0.245)`), while formal repeat-seed determinism testing remains open in `M12.2`.
+- **`M12.1` `uncertain_bin` overhang & nominal placement (`seed=57`):** `baseline` still fails `59/60` on `seed=57` due to `forearm_link` grazing `uncertain_bin_left`/`defect_bin_right` at slot `(0.630, 0.365) m`; `c57b89f` mitigates this in `proposed` via inner-slot fallback (`(0.630, 0.245)`). See [`docs/M12_2_FAILURE_ANALYSIS.md`](docs/M12_2_FAILURE_ANALYSIS.md).
 - **Unvalidated synthetic data & physics models:** `YOLO11n-seg`, `CrackCNN`, camera depth noise, and contact friction (`mu=0.020`) are synthetic MuJoCo models, never calibrated or validated against physical hardware or real surface defects.
 
 ---
@@ -74,7 +74,7 @@ Future milestones shift focus from multi-bin sorting to **calibration-aware visi
 | ID | Focus | Status |
 |---|---|---|
 | `M1–M12.1` | MuJoCo cell, kinematics, collision/workspace, RGB-D, YOLO, `CrackCNN`, verification, fault recovery, 10-seed benchmark | Implemented (`m12.1` tag at `21b256a`) |
-| `M12.2` | Root-cause failures, adaptive placement/width, repeat-seed determinism check, Wilson CIs, literature check | **Partial** (fixes & `tools/wilson_ci.py` on `c57b89f`; determinism, failure note, literature open) |
+| `M12.2` | Root-cause failures, adaptive placement/width, determinism check, Wilson CIs, failure note, literature check | **Implemented (`Sim`)** |
 | `M13` | Precision fixture task, coordinate frames, ground truth, success criteria, arm reachability gate | Planned |
 | `M14 / M14.5` | Simulated calibration/drift error budget (`M14`); webcam + marker-board shift validation (`M14.5`) | Planned |
 | `M15–M16` | Conventional vs. learned pose estimation (`M15`); deterministic reference-marker monitor (`M16`) | Planned |
@@ -88,10 +88,11 @@ Future milestones shift focus from multi-bin sorting to **calibration-aware visi
 # 1. Verify MuJoCo XML joint and 6-object topology
 ./.venv_cv/bin/python scripts/check_model.py
 
-# 2. Run all 65 automated unit, integration, and system tests (requires macOS CGL for offscreen rendering)
+# 2. Run all 67 automated unit, integration, and system tests (requires macOS CGL for offscreen rendering)
 ./.venv_cv/bin/python -m unittest discover -s tests -v
 
-# 3. Compute 95% Wilson confidence intervals from saved benchmark JSON
+# 3. Verify repeat-seed determinism & compute 95% Wilson CIs from saved benchmark JSON
+./.venv_cv/bin/python tools/check_determinism.py --seeds 7 57
 ./.venv_cv/bin/python tools/wilson_ci.py
 
 # 4. Run 6-part sorting cell interactively on macOS or headlessly with JSON report
@@ -128,7 +129,7 @@ reliable-robotic-inspection-cell/
 
 - **Seeds & Conditions:** `experiments/run_reliability_experiments.py` defaults to `10` fixed RNG seeds `[7, 17, 27, 37, 47, 57, 67, 77, 87, 97]` with `randomise=True` across all `7` scenarios.
 - **Environment:** Apple Silicon (M4) macOS with `./.venv_cv/bin/python` (`Python 3.11`, `mujoco`, `torch` `mps`, `ultralytics`). Legacy `.venv/` is retained (`TODO: confirm` exact package diff).
-- **Nondeterminism:** `TODO: confirm` — Apple `mps` / `YOLO11n-seg` repeat-seed mask variance across identical scenes has not yet been isolated cleanly from physics in `M12.2`.
+- **Determinism:** Checked in [`tools/check_determinism.py`](tools/check_determinism.py) across `seeds 7, 47, 57`: repeated runs on Apple Silicon M4 produced `0.0e+00` MuJoCo `qpos` diff, `0 px` `YOLO11n-seg` (`mps`) mask XOR, `0.000000 m` 3D XYZ diff, and `0.000000` `CrackCNN` prob diff. See [docs/M12_2_FAILURE_ANALYSIS.md](docs/M12_2_FAILURE_ANALYSIS.md).
 
 ---
 

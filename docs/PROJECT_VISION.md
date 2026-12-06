@@ -1,6 +1,6 @@
 # Project Vision — Calibration-Aware Vision-Guided Precision Positioning
 
-**Current Baseline:** `c57b89f` (`M12.2` partially complete, simulation only)  
+**Current Baseline:** `M12.2` Complete (built on `m12.1` tag `21b256a` and `c57b89f`, simulation only)  
 **Constraint:** All behaviour described here targets MuJoCo simulation until physical validation deliverables in M14.5 or hardware-permitting extensions explicitly state otherwise.
 
 ---
@@ -74,7 +74,7 @@ Every subsystem built during `M1–M12.2` is retained with a focused role in the
 | Fault injection (`FaultInjector`, `PerceptionFaultType`) | `src/manipulation/fault_injection.py`, `src/recovery/faults.py` | Extended from missed picks and bin false positives to hand-eye calibration offsets, camera drift, and depth sensor noise (`M14`) |
 | Independent verifiers (`GraspVerifier`, `PlacementVerifier`) | `src/manipulation/verification.py` | Evolved into ground-truth geometric placement verification in the `fixture` frame (`mm` and `deg`, `M13`) |
 | Bounded recovery & safe-stop policy | `src/recovery/policy.py`, `src/application/inspection_cell.py` | Forms the deterministic semantics of the `continue / reobserve / recalibrate / stop` decision layer (`M16`) |
-| Benchmark runner, metrics & `65` tests | `experiments/run_reliability_experiments.py`, `tools/wilson_ci.py`, `tests/` | Gains confidence intervals (`tools/wilson_ci.py`), error-budget outputs (`M14`), and serves as the regression suite |
+| Benchmark runner, metrics & `67` tests | `experiments/run_reliability_experiments.py`, `tools/wilson_ci.py`, `tests/` | Gains confidence intervals (`tools/wilson_ci.py`), error-budget outputs (`M14`), and serves as the regression suite |
 | `CrackCNN` defect classifier & bin sorting | `src/perception/crack_inspector.py`, `src/verification/policy.py` | Retained as secondary capability with synthetic-data limitations explicitly documented |
 
 ---
@@ -83,14 +83,14 @@ Every subsystem built during `M1–M12.2` is retained with a focused role in the
 
 > *"No novelty is claimed. The contribution is a careful, reproducible measurement of an established practice."*
 
-The following references are queued for verification in the remaining `M12.2` literature check (only their titles/identifiers are noted here; no technical claims beyond their titles are made prior to inspection):
+The following prior-work references were checked in [`docs/M12_2_LITERATURE_NOTE.md`](M12_2_LITERATURE_NOTE.md) to identify established calibration-verification, hand-eye drift monitoring, and sim-to-real practices reused in `M13–M18`:
 
-1. Basler End-to-End Accuracy Test (`docs.baslerweb.com`, `stereovisard`, `system-accuracy-test`) — *TODO: confirm details in M12.2 literature check*.
-2. Zivid Bin-Picking Maintenance Guide (`support.zivid.com`, hand-eye verification and re-calibration) — *TODO: confirm details in M12.2 literature check*.
-3. Universal Robots ActiNav machine tending — *TODO: confirm details in M12.2 literature check*.
-4. Enebuse (2024), Coventry PhD thesis, self-recoverable hand-eye calibration — *TODO: confirm details in M12.2 literature check*.
-5. Accuracy evaluation of hand-eye calibration techniques, *PLOS ONE* (2022), `doi:10.1371/journal.pone.0273261` — *TODO: confirm details in M12.2 literature check*.
-6. Aljalbout et al., *The Reality Gap in Robotics* (`arXiv:2510.20808`) — *TODO: confirm details in M12.2 literature check*.
+1. **Basler End-to-End Accuracy Test** (`docs.baslerweb.com`, `rc_visard`/`rc_cube`, `rc_april_tag_detect`) — AprilTag check sheet validating image-to-TCP end-to-end error for recalibration decisions.
+2. **Zivid Hand-Eye Verification & Re-Calibration Maintenance Guide** (`support.zivid.com`, `ZVDA-CB01`) — Separates infield camera trueness checks from Touch Test, Residual, Re-projection, and Stitching verification.
+3. **Universal Robots ActiNav** — CAD-matched 6D orientation and autonomous collision-free machine tending beyond coarse pick-and-drop.
+4. **Enebuse (2024)** — *A Novel Self-Recoverable Hand-Eye Calibration Technique for Vision-Guided Robot*, PhD Thesis, Coventry University (May 2024).
+5. **Enebuse et al. (2022)** — *Accuracy evaluation of hand-eye calibration techniques for vision-guided robots*, *PLOS ONE* `17(10): e0273261`, `doi:10.1371/journal.pone.0273261`.
+6. **Aljalbout et al. (2026)** — *The Reality Gap in Robotics: Challenges, Solutions, and Best Practices*, `arXiv:2510.20808` (*Annual Review of Control, Robotics, and Autonomous Systems*, 2026).
 
 ---
 
@@ -111,7 +111,7 @@ Final numeric thresholds are **to be set in M13** once bracket geometry and reac
 | Risk | Potential Impact | Mitigation |
 |---|---|---|
 | Simulated drift barely affects placement success | Error-budget curves flatten and fail to stress monitoring | Verify bracket clearance range first in `M13`; refine fixture clearance or test question cleanly rather than forcing artificial faults. |
-| Runtime nondeterminism (`YOLO` / Apple `mps`) | Repeat runs on same seed differ slightly (`m12.1` vs `c57b89f`) | Complete repeat-seed determinism check in `M12.2`, fix seeds across `torch`/`numpy`/Ultralytics, and log hardware determinism limits. |
+| Runtime nondeterminism (`YOLO` / Apple `mps`) | Baseline changed `46/60 -> 48/60` (`m12.1` vs `c57b89f`) | `M12.2` (`tools/check_determinism.py`) traced that shift to vertical-retreat code and verified `0.000000 m` repeat variance; keep fixing seeds and re-checking when new GPU estimators arrive in `M15`. |
 | Simulation-to-reality mismatch | Synthetic depth/contact curves diverge from physical cameras/arms | Separate simulation evidence strictly; validate camera-shift measurement independently via `M14.5` physical marker-board test. |
 | Scope creep (VLM agents / premature hardware builds) | Delays calibration, error budget, and monitoring core | Keep VLM/shelf/slip/low-cost arm in deferred backlog until `M18` completes. |
 
