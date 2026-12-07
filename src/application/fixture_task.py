@@ -102,6 +102,7 @@ class FixtureTaskCell:
         self,
         arm_type: str = "6dof",
         config_path: Path | str | None = None,
+        use_precision_controller: bool = True,
     ) -> None:
         if arm_type not in ("3dof", "6dof"):
             raise ValueError(f"arm_type must be '3dof' or '6dof', got {arm_type!r}")
@@ -125,11 +126,15 @@ class FixtureTaskCell:
 
         self.fk = ForwardKinematics(self.model, ee_site, joints)
         ctrl_raw = self.cfg["controller"]
+        enable_trim = (arm_type == "6dof") and bool(use_precision_controller)
         ctrl_cfg = ControllerConfig(
             default_step_duration_s=float(ctrl_raw["default_step_duration_s"]),
-            position_tolerance_rad=float(ctrl_raw["position_tolerance_rad"]),
-            velocity_tolerance_rad_s=float(ctrl_raw["velocity_tolerance_rad_s"]),
+            position_tolerance_rad=0.0005 if enable_trim else float(ctrl_raw["position_tolerance_rad"]),
+            velocity_tolerance_rad_s=0.002 if enable_trim else float(ctrl_raw["velocity_tolerance_rad_s"]),
             max_settle_steps=int(ctrl_raw["max_settle_steps"]),
+            integral_trim_gain_s_inv=3.0 if enable_trim else 0.0,
+            max_integral_trim_rad=0.03,
+            cartesian_tolerance_m=0.00015 if enable_trim else None,
         )
         self.controller = RobotController(self.model, self.data, self.fk, actuators, ctrl_cfg)
 
@@ -204,6 +209,7 @@ class FixtureTaskCell:
             table_surface_z_m=float(self.pp_cfg["table_surface_z_m"]),
             bracket_half_height_m=float(self.bracket_cfg["half_height_m"]),
             key_center_bias_m=0.004,
+            refine_marker_se2=(self.arm_type == "6dof"),
         )
         self.verifier = FixturePlacementVerifier(
             self.model,

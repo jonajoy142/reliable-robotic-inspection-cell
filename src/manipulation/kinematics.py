@@ -252,22 +252,6 @@ class InverseKinematicsSolver:
 
     @classmethod
     def from_config(
-        cls,
-        kinematics: ForwardKinematics,
-        config: IKConfig,
-    ) -> PoseInverseKinematicsSolver:
-        """Construct a 6-DOF pose IK solver from ``IKConfig``."""
-        return cls(
-            kinematics=kinematics,
-            damping=config.damping,
-            position_tolerance_m=config.tolerance_m,
-            orientation_tolerance_deg=config.orientation_tolerance_deg,
-            max_iterations=config.max_iterations,
-            max_step_rad=config.max_step_rad,
-        )
-
-    @classmethod
-    def from_config(
         cls, kinematics: ForwardKinematics, config: IKConfig
     ) -> InverseKinematicsSolver:
         """Construct an IK solver from ``IKConfig``."""

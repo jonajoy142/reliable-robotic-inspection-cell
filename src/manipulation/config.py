@@ -43,6 +43,9 @@ class ControllerConfig:
     position_tolerance_rad: float
     velocity_tolerance_rad_s: float
     max_settle_steps: int
+    integral_trim_gain_s_inv: float = 0.0
+    max_integral_trim_rad: float = 0.03
+    cartesian_tolerance_m: float | None = None
 
 
 @dataclass(frozen=True)

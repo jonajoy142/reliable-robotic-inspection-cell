@@ -239,6 +239,12 @@ class RobotController:
             if realtime:
                 time.sleep(dt)
 
+        ki_trim = float(self.config.integral_trim_gain_s_inv)
+        max_trim = float(self.config.max_integral_trim_rad)
+        ee_tol_m = self.config.cartesian_tolerance_m
+        q_bias = np.zeros_like(target)
+        ee_target = self.kinematics.evaluate(target) if ee_tol_m is not None else None
+
         self.data.ctrl[self.actuator_ids] = target
         for _ in range(max_settle):
             if viewer is not None and not viewer.is_running():
@@ -253,6 +259,22 @@ class RobotController:
                     max_error_rad=float(np.max(np.abs(err))),
                     steps_executed=steps_executed,
                     reason="Viewer closed while settling",
+                )
+
+            if ki_trim > 0.0:
+                actual_pre = self.get_actual_joint_positions_rad()
+                vel_pre = self.get_actual_joint_velocities_rad_s()
+                err_pre = target - actual_pre
+                gate = (np.abs(vel_pre) <= 0.015) & (np.abs(err_pre) <= 0.01)
+                q_bias = np.clip(
+                    q_bias + ki_trim * dt * err_pre * gate,
+                    -max_trim,
+                    max_trim,
+                )
+                self.data.ctrl[self.actuator_ids] = np.clip(
+                    target + q_bias,
+                    self.ctrl_lower_rad,
+                    self.ctrl_upper_rad,
                 )
 
             mujoco.mj_step(self.model, self.data)
@@ -284,22 +306,39 @@ class RobotController:
             vel = self.get_actual_joint_velocities_rad_s()
             pos_err = float(np.max(np.abs(target - actual)))
             vel_err = float(np.max(np.abs(vel)))
+            ee_ok = True
+            if ee_tol_m is not None and ee_target is not None:
+                ee_now = self.kinematics.compute_ee_position(self.data)
+                ee_ok = float(np.linalg.norm(ee_now - ee_target)) <= float(ee_tol_m)
             if (
                 pos_err <= self.config.position_tolerance_rad
                 and vel_err <= self.config.velocity_tolerance_rad_s
+                and ee_ok
             ):
                 break
 
         actual = self.get_actual_joint_positions_rad()
         err = target - actual
         max_err = float(np.max(np.abs(err)))
-        settled = max_err <= self.config.position_tolerance_rad
-        msg = (
-            f"Reached target within {max_err:.4f} rad"
-            if settled
-            else f"Final tracking error {max_err:.4f} rad exceeds tolerance "
-            f"{self.config.position_tolerance_rad:.4f} rad"
-        )
+        ee_err_final = 0.0
+        ee_ok_final = True
+        if ee_tol_m is not None and ee_target is not None:
+            ee_now = self.kinematics.compute_ee_position(self.data)
+            ee_err_final = float(np.linalg.norm(ee_now - ee_target))
+            ee_ok_final = ee_err_final <= float(ee_tol_m)
+        settled = (max_err <= self.config.position_tolerance_rad) and ee_ok_final
+        if settled:
+            msg = f"Reached target within {max_err:.4f} rad"
+        elif max_err > self.config.position_tolerance_rad:
+            msg = (
+                f"Final tracking error {max_err:.4f} rad exceeds tolerance "
+                f"{self.config.position_tolerance_rad:.4f} rad"
+            )
+        else:
+            msg = (
+                f"Final Cartesian error {ee_err_final:.5f} m exceeds tolerance "
+                f"{float(ee_tol_m):.5f} m"
+            )
         return MoveResult(
             success=settled,
             aborted=False,
