@@ -1,0 +1,202 @@
+sorting:
+  destinations:
+    PASS:
+      x_m: 0.28
+      y_m: 0.27
+    DEFECT:
+      x_m: 0.55
+      y_m: 0.27
+    UNCERTAIN:
+      x_m: 0.82
+      y_m: 0.27
+
+model:
+  path: simulation/models/sorting_task_6dof.xml
+  end_effector_site: tool_tip
+  joints:
+    - base_yaw_joint
+    - shoulder_joint
+    - elbow_joint
+    - wrist_roll_joint
+    - wrist_pitch_joint
+    - wrist_yaw_joint
+  actuators:
+    - base_yaw_motor
+    - shoulder_motor
+    - elbow_motor
+    - wrist_roll_motor
+    - wrist_pitch_motor
+    - wrist_yaw_motor
+
+simulation:
+  realtime_sync: true
+  initial_angles_deg:
+    - 0.0
+    - -35.0
+    - 65.0
+    - 0.0
+    - 60.0
+    - 0.0
+
+controller:
+  default_step_duration_s: 2.0
+  position_tolerance_rad: 0.005
+  velocity_tolerance_rad_s: 0.005
+  max_settle_steps: 1500
+
+ik:
+  damping: 0.04
+  tolerance_m: 0.001
+  orientation_tolerance_deg: 0.50
+  max_iterations: 250
+  max_step_rad: 0.15
+
+gripper:
+  joints:
+    - left_finger_joint
+    - right_finger_joint
+  finger_pad_geoms:
+    - left_finger_pad
+    - right_finger_pad
+  actuator: gripper_motor
+  tendon: gripper_tendon
+  min_width_m: 0.0
+  max_width_m: 0.090
+  open_width_m: 0.080
+  close_width_m: 0.0
+  width_tolerance_m: 0.002
+  velocity_tolerance_m_s: 0.005
+  default_move_duration_s: 0.2
+  max_settle_steps: 600
+  finger_length_m: 0.040
+  finger_thickness_m: 0.016
+  finger_height_m: 0.024
+
+objects:
+  part_block:
+    body_name: part_block
+    geom_name: part_block_geom
+    joint_name: part_block_joint
+    grasp_z_offset_m: 0.012
+    half_height_m: 0.025
+    width_m: 0.040
+  part_cylinder:
+    body_name: part_cylinder
+    geom_name: part_cylinder_geom
+    joint_name: part_cylinder_joint
+    grasp_z_offset_m: 0.008
+    half_height_m: 0.030
+    width_m: 0.040
+  part_small_block:
+    body_name: part_small_block
+    geom_name: part_small_block_geom
+    joint_name: part_small_block_joint
+    grasp_z_offset_m: 0.010
+    half_height_m: 0.018
+    width_m: 0.032
+  part_block_2:
+    body_name: part_block_2
+    geom_name: part_block_2_geom
+    joint_name: part_block_2_joint
+    grasp_z_offset_m: 0.012
+    half_height_m: 0.025
+    width_m: 0.040
+  part_cylinder_2:
+    body_name: part_cylinder_2
+    geom_name: part_cylinder_2_geom
+    joint_name: part_cylinder_2_joint
+    grasp_z_offset_m: 0.008
+    half_height_m: 0.030
+    width_m: 0.040
+  part_small_block_2:
+    body_name: part_small_block_2
+    geom_name: part_small_block_2_geom
+    joint_name: part_small_block_2_joint
+    grasp_z_offset_m: 0.010
+    half_height_m: 0.018
+    width_m: 0.032
+
+pick_and_place:
+  support_geom: table_top
+  table_surface_z_m: 0.350
+  approach_height_m: 0.110
+  lift_height_m: 0.140
+  place_clearance_m: 0.006
+  move_duration_s: 0.7
+  grasp_settle_steps: 150
+  release_settle_steps: 200
+  min_lift_gain_m: 0.060
+  max_grasp_distance_m: 0.045
+  min_grasped_width_m: 0.010
+  placement_xy_tolerance_m: 0.035
+  placement_z_tolerance_m: 0.015
+  settled_speed_tolerance_m_s: 0.030
+  default_target_object: part_block
+  default_destination_x_m: 0.48
+  default_destination_y_m: -0.15
+
+perception:
+  camera_name: overhead_rgbd_camera
+  width: 1280
+  height: 960
+  depth_min_m: 0.10
+  depth_max_m: 3.00
+  point_cloud_stride: 2
+  min_object_pixels: 25
+  max_localisation_error_m: 0.05
+  table_surface_z_m: 0.350
+  observe_arm_angles_deg:
+    - 90.0
+    - -45.0
+    - 75.0
+    - 0.0
+    - 60.0
+    - 0.0
+
+workspace:
+  task_bounds:
+    x_min: 0.15
+    x_max: 0.95
+    y_min: -0.40
+    y_max: 0.40
+    z_min: 0.36
+    z_max: 1.20
+  sample_step_deg: 30.0
+  output_csv: benchmarks/workspace_analysis.csv
+
+collision:
+  contact_distance_threshold_m: 0.0
+  robot_geoms:
+    - base_visual
+    - upper_arm_link
+    - forearm_link
+    - wrist_roll_link
+    - wrist_pitch_link
+    - gripper_palm
+    - left_finger_pad
+    - right_finger_pad
+  table_geoms:
+    - table_top
+    - table_leg_fl
+    - table_leg_fr
+    - table_leg_bl
+    - table_leg_br
+    - pass_bin_left
+    - pass_bin_right
+    - pass_bin_front
+    - pass_bin_back
+    - defect_bin_left
+    - defect_bin_right
+    - defect_bin_front
+    - defect_bin_back
+    - uncertain_bin_left
+    - uncertain_bin_right
+    - uncertain_bin_front
+    - uncertain_bin_back
+  excluded_pairs:
+    - "base_column (contype=0, conaffinity=0): purely visual shoulder riser rotating with yaw_turret"
+    - "gripper_palm_vis, left_finger_vis, right_finger_vis (contype=0, conaffinity=0): purely visual gripper housings"
+    - "left_finger_pad <-> right_finger_pad: opposing gripper pads intentionally touch when closed to width 0.0 m"
+    - "base_visual <-> ground: robot base is fixed on the ground plane"
+    - "table_leg_* <-> ground: inspection table legs rest on the ground plane"
+    - "parent <-> child robot links: adjacent hinge/slide links filtered by MuJoCo parent-child rules"

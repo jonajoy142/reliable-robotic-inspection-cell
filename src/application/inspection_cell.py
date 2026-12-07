@@ -29,6 +29,7 @@ from manipulation import (
     ObjectManager,
     PickAndPlaceExecutor,
     PickPlaceResult,
+    PoseInverseKinematicsSolver,
     RobotController,
     load_model,
     load_simulation_config,
@@ -159,9 +160,12 @@ class ReliableInspectionRunner:
         localiser: YOLOLocaliser | None = None,
         inspector: CrackInspector | None = None,
         weights_path: Path = DEFAULT_YOLO_WEIGHTS,
+        config_path: Path | str | None = None,
     ) -> None:
-        self.sim_cfg = load_simulation_config()
-        self.perc_cfg = load_perception_config()
+        self.config_path = Path(config_path).resolve() if config_path is not None else None
+        self.sim_cfg = load_simulation_config(self.config_path)
+        self.perc_cfg = load_perception_config(self.config_path)
+        self.arm_type = "6dof" if len(self.sim_cfg.model.joints) >= 6 else "3dof"
 
         self.localiser = localiser or YOLOLocaliser(
             weights_path=weights_path,
@@ -261,6 +265,11 @@ class ReliableInspectionRunner:
             model, self.sim_cfg.model.end_effector_site, self.sim_cfg.model.joints
         )
         ik = InverseKinematicsSolver.from_config(fk, self.sim_cfg.ik)
+        pose_ik = (
+            PoseInverseKinematicsSolver.from_config(fk, self.sim_cfg.ik)
+            if fk.num_joints >= 6
+            else None
+        )
         arm = RobotController(
             model, data, fk, self.sim_cfg.model.actuators, self.sim_cfg.controller
         )
@@ -283,6 +292,8 @@ class ReliableInspectionRunner:
             collision_checker=checker,
             objects=objects,
             config=self.sim_cfg.pick_and_place,
+            pose_ik_solver=pose_ik,
+            check_dynamic_obstacles=(fk.num_joints >= 6),
         )
 
         arm.set_configuration_deg(self.sim_cfg.simulation.initial_angles_deg)
@@ -615,6 +626,7 @@ class ReliableInspectionRunner:
                         and shift_m <= 0.015
                         and (
                             pick_res.reason.startswith("IK failed")
+                            or pick_res.reason.startswith("6D pose IK unreachable")
                             or pick_res.reason.startswith("Unsafe target rejected")
                         )
                     )
@@ -705,6 +717,9 @@ class ReliableInspectionRunner:
                     final_status=final_status,
                     failure_reason=failure_reason,
                     execution_time_s=time.perf_counter() - part_t0,
+                    pose_relaxation_used=bool(pick_res.pose_relaxation_used if pick_res is not None else False),
+                    max_tilt_deg=float(pick_res.max_tilt_deg if pick_res is not None else 0.0),
+                    pose_relaxation_events=tuple(pick_res.pose_relaxation_events if pick_res is not None else ()),
                 )
             )
 
@@ -758,4 +773,5 @@ class ReliableInspectionRunner:
             manipulation_faults_injected=manipulation_faults_injected,
             recovery_attempted_events=recovery_attempted_events,
             recovery_succeeded_events=recovery_succeeded_events,
+            arm_type=self.arm_type,
         )

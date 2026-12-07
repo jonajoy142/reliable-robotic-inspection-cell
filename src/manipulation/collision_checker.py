@@ -173,7 +173,13 @@ class CollisionChecker:
         name = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, geom_id)
         return name if name else f"unnamed_geom_{geom_id}"
 
-    def _classify_pair(self, geom1: str, geom2: str) -> str:
+    def _classify_pair(
+        self,
+        geom1: str,
+        geom2: str,
+        obstacle_geoms: frozenset[str] = frozenset(),
+        carried_geom: str | None = None,
+    ) -> str:
         if frozenset((geom1, geom2)) == self.finger_pad_pair:
             return "gripper_closure"
         if (geom1 in self.robot_geoms and geom2 in self.table_geoms) or (
@@ -182,6 +188,16 @@ class CollisionChecker:
             return "robot_table"
         if geom1 in self.robot_geoms and geom2 in self.robot_geoms:
             return "robot_self"
+        if obstacle_geoms and (
+            (geom1 in self.robot_geoms and geom2 in obstacle_geoms)
+            or (geom2 in self.robot_geoms and geom1 in obstacle_geoms)
+        ):
+            return "robot_obstacle"
+        if carried_geom is not None and (
+            (geom1 == carried_geom and (geom2 in obstacle_geoms or geom2 in self.table_geoms))
+            or (geom2 == carried_geom and (geom1 in obstacle_geoms or geom1 in self.table_geoms))
+        ):
+            return "carried_collision"
         if "ground" in (geom1, geom2):
             return "environment"
         return "other"
@@ -191,26 +207,37 @@ class CollisionChecker:
         data: mujoco.MjData,
         run_forward: bool = False,
         min_clearance_m: float = 0.0,
+        obstacle_geoms: frozenset[str] | Sequence[str] = (),
+        carried_geom: str | None = None,
     ) -> CollisionReport:
         """Inspect contacts in ``data`` and return a structured ``CollisionReport``."""
         if run_forward:
             mujoco.mj_forward(self.model, data)
 
         effective_thresh = max(self.contact_distance_threshold_m, float(min_clearance_m))
+        obs_set = frozenset(obstacle_geoms)
         robot_table: list[ContactPair] = []
         self_cols: list[ContactPair] = []
         others: list[ContactPair] = []
         seen_table_pairs: set[frozenset[str]] = set()
+        seen_dynamic_pairs: set[frozenset[str]] = set()
 
         for idx in range(data.ncon):
             contact = data.contact[idx]
             dist = float(contact.dist)
+            geom1 = self._geom_name(int(contact.geom1))
+            geom2 = self._geom_name(int(contact.geom2))
+            category = self._classify_pair(geom1, geom2, obs_set, carried_geom)
+            # Carried part rests cleanly just above table_top; only penetration counts on table_top.
+            if (
+                category == "carried_collision"
+                and "table_top" in (geom1, geom2)
+                and dist > self.contact_distance_threshold_m
+            ):
+                continue
             if dist > effective_thresh:
                 continue
 
-            geom1 = self._geom_name(int(contact.geom1))
-            geom2 = self._geom_name(int(contact.geom2))
-            category = self._classify_pair(geom1, geom2)
             pair = ContactPair(
                 geom1=geom1,
                 geom2=geom2,
@@ -218,9 +245,11 @@ class CollisionChecker:
                 category=category,
             )
 
-            if category == "robot_table":
+            if category in ("robot_table", "robot_obstacle", "carried_collision"):
                 robot_table.append(pair)
                 seen_table_pairs.add(frozenset((geom1, geom2)))
+                if category in ("robot_obstacle", "carried_collision"):
+                    seen_dynamic_pairs.add(frozenset((geom1, geom2)))
             elif category == "robot_self":
                 self_cols.append(pair)
             else:
@@ -282,6 +311,65 @@ class CollisionChecker:
                             )
                         )
 
+        # Cross-check dynamic obstacle & held-part separation when requested.
+        if obs_set or carried_geom is not None:
+            dist_cutoff = max(0.01, effective_thresh + 0.01)
+            obs_ids = [
+                (name, gid)
+                for name in sorted(obs_set)
+                if (gid := mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, name)) != -1
+            ]
+            for r_name, r_id in self._robot_all_ids:
+                for o_name, o_id in obs_ids:
+                    pair_key = frozenset((r_name, o_name))
+                    if pair_key in seen_dynamic_pairs:
+                        continue
+                    dist = float(mujoco.mj_geomDistance(self.model, data, r_id, o_id, dist_cutoff, None))
+                    if dist <= effective_thresh:
+                        seen_dynamic_pairs.add(pair_key)
+                        robot_table.append(
+                            ContactPair(
+                                geom1=r_name,
+                                geom2=o_name,
+                                distance_m=dist,
+                                category="robot_obstacle",
+                            )
+                        )
+            if carried_geom is not None:
+                c_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, carried_geom)
+                if c_id != -1:
+                    for o_name, o_id in obs_ids:
+                        pair_key = frozenset((carried_geom, o_name))
+                        if pair_key in seen_dynamic_pairs:
+                            continue
+                        dist = float(mujoco.mj_geomDistance(self.model, data, c_id, o_id, dist_cutoff, None))
+                        if dist <= effective_thresh:
+                            seen_dynamic_pairs.add(pair_key)
+                            robot_table.append(
+                                ContactPair(
+                                    geom1=carried_geom,
+                                    geom2=o_name,
+                                    distance_m=dist,
+                                    category="carried_collision",
+                                )
+                            )
+                    for t_name, t_id in self._table_all_ids:
+                        pair_key = frozenset((carried_geom, t_name))
+                        if pair_key in seen_dynamic_pairs:
+                            continue
+                        dist = float(mujoco.mj_geomDistance(self.model, data, c_id, t_id, dist_cutoff, None))
+                        thresh = self.contact_distance_threshold_m if t_name == "table_top" else effective_thresh
+                        if dist <= thresh:
+                            seen_dynamic_pairs.add(pair_key)
+                            robot_table.append(
+                                ContactPair(
+                                    geom1=carried_geom,
+                                    geom2=t_name,
+                                    distance_m=dist,
+                                    category="carried_collision",
+                                )
+                            )
+
         has_table = len(robot_table) > 0
         has_self = len(self_cols) > 0
         is_free = not has_table and not has_self
@@ -305,11 +393,63 @@ class CollisionChecker:
             summary=summary,
         )
 
+    def _attach_carried_geom(
+        self,
+        reference_data: mujoco.MjData,
+        carried_geom: str,
+    ) -> None:
+        """Transform ``carried_geom``'s parent freejoint from ``reference_data`` onto candidate ``tool_tip``."""
+        geom_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, carried_geom)
+        if geom_id == -1:
+            return
+        body_id = int(self.model.geom_bodyid[geom_id])
+        jnt_start = int(self.model.body_jntadr[body_id])
+        jnt_cnt = int(self.model.body_jntnum[body_id])
+        free_jid = next(
+            (
+                jid
+                for jid in range(jnt_start, jnt_start + jnt_cnt)
+                if self.model.jnt_type[jid] == mujoco.mjtJoint.mjJNT_FREE
+            ),
+            -1,
+        )
+        if free_jid == -1:
+            return
+        qadr = int(self.model.jnt_qposadr[free_jid])
+
+        site_id = self.kinematics.site_id
+        r_tool_ref = reference_data.site_xmat[site_id].reshape(3, 3)
+        p_tool_ref = reference_data.site_xpos[site_id]
+        q_tool_ref = np.zeros(4, dtype=float)
+        mujoco.mju_mat2Quat(q_tool_ref, r_tool_ref.reshape(9))
+        q_tool_ref_inv = np.array([q_tool_ref[0], -q_tool_ref[1], -q_tool_ref[2], -q_tool_ref[3]], dtype=float)
+
+        p_body_ref = reference_data.xpos[body_id]
+        q_body_ref = reference_data.xquat[body_id]
+        p_local = r_tool_ref.T @ (p_body_ref - p_tool_ref)
+        q_local = np.zeros(4, dtype=float)
+        mujoco.mju_mulQuat(q_local, q_tool_ref_inv, q_body_ref)
+
+        mujoco.mj_kinematics(self.model, self._scratch_data)
+        r_tool_new = self._scratch_data.site_xmat[site_id].reshape(3, 3)
+        p_tool_new = self._scratch_data.site_xpos[site_id]
+        q_tool_new = np.zeros(4, dtype=float)
+        mujoco.mju_mat2Quat(q_tool_new, r_tool_new.reshape(9))
+
+        p_body_new = p_tool_new + r_tool_new @ p_local
+        q_body_new = np.zeros(4, dtype=float)
+        mujoco.mju_mulQuat(q_body_new, q_tool_new, q_local)
+        self._scratch_data.qpos[qadr : qadr + 3] = p_body_new
+        self._scratch_data.qpos[qadr + 3 : qadr + 7] = q_body_new
+
     def check_configuration(
         self,
         joint_angles_rad: Sequence[float] | np.ndarray,
         finger_width_m: float | None = None,
         min_clearance_m: float = 0.0,
+        reference_data: mujoco.MjData | None = None,
+        obstacle_geoms: frozenset[str] | Sequence[str] = (),
+        carried_geom: str | None = None,
     ) -> CollisionReport:
         """Evaluate collisions for a candidate joint configuration without mutating live state."""
         angles = np.asarray(joint_angles_rad, dtype=float)
@@ -318,14 +458,20 @@ class CollisionChecker:
                 f"Expected {self.kinematics.num_joints} joint angles, got shape {angles.shape}"
             )
         mujoco.mj_resetData(self.model, self._scratch_data)
+        if reference_data is not None:
+            self._scratch_data.qpos[:] = reference_data.qpos[:]
         self._scratch_data.qpos[self.kinematics.qpos_adrs] = angles
         if finger_width_m is not None and len(self._finger_qpos_adrs) == 2:
             half_width = max(0.0, 0.5 * float(finger_width_m))
             for adr in self._finger_qpos_adrs:
                 self._scratch_data.qpos[adr] = half_width
+        if reference_data is not None and carried_geom is not None:
+            self._attach_carried_geom(reference_data, carried_geom)
         mujoco.mj_forward(self.model, self._scratch_data)
         return self.check_state(
             self._scratch_data,
             run_forward=False,
             min_clearance_m=min_clearance_m,
+            obstacle_geoms=obstacle_geoms,
+            carried_geom=carried_geom,
         )

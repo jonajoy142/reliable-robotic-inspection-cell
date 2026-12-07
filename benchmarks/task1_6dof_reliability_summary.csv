@@ -1,0 +1,15 @@
+scenario,description,arm_type,mode,trials,expected_parts,processed_parts,succeeded_parts,recovered_parts,failed_parts,rejected_detections,uncertain_routed,false_pass_on_uncertain,perception_faults_injected,manipulation_faults_injected,recovery_attempted_events,recovery_succeeded_events,task_success_rate_pct,grasp_success_rate_pct,placement_success_rate_pct,recovery_success_rate_pct,failure_rate_pct,mean_trial_time_s,std_trial_time_s,pose_relaxed_parts,pose_relaxed_steps,pose_unreachable_steps,max_tilt_deg
+nominal_randomised,6 randomised parts + varied 5-shape cracks,6dof,baseline,10,60,60,57,0,3,0,1,0,0,0,0,0,95.0,100.0,95.0,,5.0,21.98,1.408,14,38,2,20.0
+nominal_randomised,6 randomised parts + varied 5-shape cracks,6dof,proposed,10,60,60,60,0,0,0,1,0,0,0,0,0,100.0,100.0,100.0,,0.0,31.069,16.853,14,37,0,20.0
+false_positive_bin,6 randomised parts + injected false positive in defect_bin,6dof,baseline,10,60,70,48,0,22,0,1,0,10,0,0,0,80.0,75.714,68.571,,36.667,20.675,1.197,11,31,4,20.0
+false_positive_bin,6 randomised parts + injected false positive in defect_bin,6dof,proposed,10,60,60,60,0,0,10,1,0,10,0,0,0,100.0,100.0,100.0,,0.0,29.491,14.751,14,37,0,20.0
+missed_detection,6 randomised parts with transient missed detection on glance 1,6dof,baseline,10,60,50,49,0,1,0,1,0,10,0,0,0,81.667,100.0,98.0,,1.667,19.318,1.141,14,39,1,20.0
+missed_detection,6 randomised parts with transient missed detection on glance 1,6dof,proposed,10,60,60,60,10,0,49,1,0,10,0,10,10,100.0,100.0,100.0,100.0,0.0,31.563,16.141,14,37,0,20.0
+localisation_offset,Randomised poses + transient -0.070 m Y localisation offset on block,6dof,baseline,10,10,10,0,0,10,0,0,0,10,0,0,0,0.0,0.0,0.0,,100.0,3.886,0.419,3,5,0,20.0
+localisation_offset,Randomised poses + transient -0.070 m Y localisation offset on block,6dof,proposed,10,10,10,10,10,0,81,0,0,10,0,10,10,100.0,100.0,100.0,100.0,0.0,9.033,0.999,3,8,0,10.0
+low_friction_slip,Randomised poses + transient gripper friction drop (mu=0.020) on block,6dof,baseline,10,10,10,0,0,10,0,0,0,0,10,0,0,0.0,0.0,0.0,,100.0,2.898,0.307,0,0,0,0.0
+low_friction_slip,Randomised poses + transient gripper friction drop (mu=0.020) on block,6dof,proposed,10,10,10,7,7,3,87,0,0,0,10,10,7,70.0,70.0,70.0,70.0,30.0,7.75,1.383,1,3,1,10.0
+persistent_missed_grasp,Randomised poses + permanent grasp miss (bounded retry + safe stop),6dof,baseline,10,10,10,0,0,10,0,0,0,0,10,0,0,0.0,0.0,0.0,,100.0,3.471,0.595,2,4,0,20.0
+persistent_missed_grasp,Randomised poses + permanent grasp miss (bounded retry + safe stop),6dof,proposed,10,10,10,0,0,10,120,0,0,0,30,10,0,0.0,0.0,0.0,0.0,100.0,12.642,2.269,2,4,0,20.0
+uncertain_glare,Randomised poses + contrast-washed cracked block crop (UNCERTAIN policy),6dof,baseline,10,10,10,9,0,1,0,1,0,10,0,0,0,90.0,100.0,90.0,,10.0,5.118,0.717,4,10,1,20.0
+uncertain_glare,Randomised poses + contrast-washed cracked block crop (UNCERTAIN policy),6dof,proposed,10,10,10,10,0,0,40,1,0,10,0,0,0,100.0,100.0,100.0,,0.0,10.386,14.216,4,12,0,20.0

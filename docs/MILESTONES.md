@@ -1,6 +1,6 @@
 # Project Milestones — Completed History & Calibration-Aware Roadmap
 
-**Current Repository State:** **`M13` Complete** (`m12.1` tag at `21b256a`, `M12.2` failure/CI closure, and `M13` precision fixture task + 3-DOF vs. 6-DOF reachability gate), simulation only (`76` automated `unittest` cases passing on macOS with CGL context).
+**Current Repository State:** **`M13.5` Complete** (`m12.1` tag at `21b256a`, `M12.2` failure/CI closure, `M13` precision fixture task + reachability gate, and `M13.5` shared 6-DOF platform across Task 1 & Task 2), simulation only (`84` automated `unittest` cases passing on macOS with CGL context).
 
 ---
 
@@ -36,11 +36,16 @@
   - *Measured outcome:* `arm_3dof` failed full 6D pose reachability (`0/245`) and `randomised_yaw` placement (`0/10`, `59.7°` mean yaw error); `arm_6dof` passed `245/245` 6D IK (`239/245` collision-free) and `10/10` (`[72.25%, 100.0%]` CI) at `5.0 mm` across both `aligned_yaw` and `randomised_yaw`, saturating at `2.2–2.9 mm` (`0/10` at `<= 1.0 mm`) and unlocking the `6-DOF` gate for `M14`.
   - *Evidence:* [`docs/M13_FIXTURE_REPORT.md`](M13_FIXTURE_REPORT.md), `benchmarks/m13_{workspace_comparison.json,fixture_results.json,fixture_summary.csv,fixture_comparison.png}`, `tests/{unit/test_m13_6dof_kinematics_and_frames.py,integration/test_m13_fixture_positioning.py}`.
 
+- **`M13.5` Shared 6-DOF Platform Unification Across Defect Sorting & Precision Placement — Implemented (`Sim`):**
+  - *What was built:* Extracted reusable top-level MuJoCo robot include (`simulation/models/robot_6dof_arm.xml`) used identically by both `sorting_task_6dof.xml` (`config/sorting_6dof.yaml`) and `fixture_task_6dof.xml` (`config/fixture_m13.yaml`); preserved 3-DOF scenes/configs (`inspection_cell.xml`, `config/simulation.yaml`, `fixture_task_3dof.xml`) untouched as `--arm 3dof` defaults; added full 6D pose IK + collision-free wrist tilt relaxation (`0°..50°`), close-range elbow-folded seed fallback, dynamic `obstacle_geoms` & held `carried_geom` `mj_geomDistance` checking (`src/manipulation/collision_checker.py`), bounded in-bin release opening, and zero-tilt orthogonal yaw / micro-shift bin placement selection (`src/manipulation/pick_and_place.py`) with per-part relaxation telemetry in `src/inspection/record.py`; parameterized `ReliableInspectionRunner`, `yolo_vision_guided_pick_demo.py`, and `run_reliability_experiments.py` cleanly; added `4` shared-platform integration tests (`tests/integration/test_shared_6dof_platform.py`), `4` dynamic-collision regression unit tests (`tests/unit/test_m13_5_dynamic_collision.py`), and an interactive fixture viewer demo (`scripts/fixture_6dof_demo.py`).
+  - *Measured outcome:* Pre- vs. post-extraction compiled 6-DOF properties (`fixture_task_6dof.xml`) and `M13` workspace checks (`245/245` full 6D, `239/245` collision-free, `0.073°` tilt) matched identically; post-fix Task 1 140-trial (`10` seeds) 6-DOF `proposed` benchmark achieved **`60/60` (`100.000% [93.983%, 100.000%]`)** across `nominal_randomised`, `false_positive_bin`, and `missed_detection` (up from `55/60`, `55/60`, `56/60` pre-fix), **`10/10`** on `localisation_offset` and `uncertain_glare` (`0` false `PASS`), **`7/10`** (`70.000%`, up from `6/10`) on `low_friction_slip`, and `0/10` bounded safe stops on `persistent_missed_grasp`.
+  - *Evidence:* [`docs/M13_5_SHARED_6DOF_REPORT.md`](M13_5_SHARED_6DOF_REPORT.md), `benchmarks/task1_6dof_reliability_{results.json,summary.csv,comparison.png}`, `tests/{unit/test_m13_5_dynamic_collision,integration/test_shared_6dof_platform}.py`.
+
 ---
 
 ## Part B. Planned Milestones (`M14` through `M18`)
 
-*(Note: `M12.2` and `M13` are complete — see [`docs/M12_2_FAILURE_ANALYSIS.md`](M12_2_FAILURE_ANALYSIS.md), [`docs/M12_2_LITERATURE_NOTE.md`](M12_2_LITERATURE_NOTE.md), and [`docs/M13_FIXTURE_REPORT.md`](M13_FIXTURE_REPORT.md).)*
+*(Note: `M12.2`, `M13`, and `M13.5` are complete — see [`docs/M12_2_FAILURE_ANALYSIS.md`](M12_2_FAILURE_ANALYSIS.md), [`docs/M12_2_LITERATURE_NOTE.md`](M12_2_LITERATURE_NOTE.md), [`docs/M13_FIXTURE_REPORT.md`](M13_FIXTURE_REPORT.md), and [`docs/M13_5_SHARED_6DOF_REPORT.md`](M13_5_SHARED_6DOF_REPORT.md).)*
 
 ### `M13` — Precision Fixture Task, Coordinate Frames & Arm Reachability Gate (Status: Implemented — Sim; see Part A)
 - **Problem:** Coarse bin sorting (`±0.035 m` XY tolerance) hides small hand-eye calibration residuals and depth/pose estimation errors that fail precision assembly.
@@ -159,7 +164,8 @@
 |---|---|---|---|
 | `M1–M12.1` | Core cell, perception, inspection, verification, fault recovery, 10-seed eval | Prior baseline | Implemented (`m12.1` at `21b256a`) |
 | `M12.2` | Root-cause fixes, determinism check, Wilson CIs, failure note, literature check | Weeks 1–3 | Implemented (`Sim`) |
-| `M13` | Precision fixture task, frames, ground truth, thresholds, reachability gate | Weeks 4–6 | **Implemented (`Sim`)** |
+| `M13` | Precision fixture task, frames, ground truth, thresholds, reachability gate | Weeks 4–6 | Implemented (`Sim`) |
+| `M13.5` | Shared 6-DOF robot platform unified across Task 1 & Task 2 (`docs/M13_5_SHARED_6DOF_REPORT.md`) | Unification | **Implemented (`Sim`)** |
 | `M14` | Calibration, drift, sensor noise & error-budget sweeps | Weeks 7–12 | Planned |
 | `M14.5` | Physical webcam + printed marker-board shift validation | Weeks 11–13 | Planned |
 | `M15` | Pose-estimation comparison (YOLO+depth vs. CAD vs. learned) | Weeks 13–18 | Planned |

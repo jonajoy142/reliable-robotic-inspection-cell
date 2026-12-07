@@ -30,6 +30,7 @@ from manipulation.kinematics import (
     JointLimits,
     PoseIKResult,
     PoseInverseKinematicsSolver,
+    desired_tilted_gripper_rotation,
     desired_vertical_gripper_rotation,
     rotation_error_vector,
 )
@@ -90,6 +91,7 @@ __all__ = [
     "WorkspaceConfig",
     "WorkspaceSample",
     "WorkspaceSummary",
+    "desired_tilted_gripper_rotation",
     "desired_vertical_gripper_rotation",
     "get_project_root",
     "load_model",

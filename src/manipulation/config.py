@@ -53,6 +53,7 @@ class IKConfig:
     tolerance_m: float
     max_iterations: int
     max_step_rad: float
+    orientation_tolerance_deg: float = 0.50
 
 
 @dataclass(frozen=True)
@@ -341,6 +342,7 @@ def load_simulation_config(config_path: Path | str | None = None) -> SimulationC
             tolerance_m=float(ik_raw["tolerance_m"]),
             max_iterations=int(ik_raw["max_iterations"]),
             max_step_rad=float(ik_raw["max_step_rad"]),
+            orientation_tolerance_deg=float(ik_raw.get("orientation_tolerance_deg", 0.50)),
         ),
         gripper=GripperConfig(
             joints=(grip_joints[0], grip_joints[1]),

@@ -184,10 +184,16 @@ def aggregate_metrics(
         if r.inspection_decision == "UNCERTAIN" and r.destination_label == "PASS"
     )
     times = [t.total_time_s for t in trials]
+    pose_relaxed_parts = sum(1 for r in processed_records if r.pose_relaxation_used)
+    all_pose_events = [ev for r in processed_records for ev in r.pose_relaxation_events]
+    pose_relaxed_steps = sum(1 for ev in all_pose_events if ev.get("relaxed"))
+    pose_unreachable_steps = sum(1 for ev in all_pose_events if not ev.get("reachable", True))
+    max_tilt_deg = max((r.max_tilt_deg for r in processed_records), default=0.0)
 
     return {
         "scenario": condition.name,
         "description": condition.description,
+        "arm_type": trials[0].arm_type if trials else "3dof",
         "mode": mode,
         "trials": len(trials),
         "expected_parts": expected_total,
@@ -213,6 +219,10 @@ def aggregate_metrics(
         "failure_rate_pct": round(100.0 * failed / max(1, expected_total), 3),
         "mean_trial_time_s": round(float(np.mean(times)), 3),
         "std_trial_time_s": round(float(np.std(times)), 3),
+        "pose_relaxed_parts": pose_relaxed_parts,
+        "pose_relaxed_steps": pose_relaxed_steps,
+        "pose_unreachable_steps": pose_unreachable_steps,
+        "max_tilt_deg": round(float(max_tilt_deg), 2),
     }
 
 
@@ -367,8 +377,15 @@ def save_comparison_plot(rows: list[dict[str, Any]], output_path: Path, num_seed
 
 def run_experiments(
     seeds: tuple[int, ...] = DEFAULT_SEEDS,
+    arm_type: str = "3dof",
+    config_path: Path | str | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
-    runner = ReliableInspectionRunner()
+    resolved_cfg = (
+        Path(config_path)
+        if config_path is not None
+        else (_ROOT_DIR / "config" / ("sorting_6dof.yaml" if arm_type == "6dof" else "simulation.yaml"))
+    )
+    runner = ReliableInspectionRunner(config_path=resolved_cfg)
     conditions = default_benchmark_conditions()
     summary_rows: list[dict[str, Any]] = []
     raw_trials: list[dict[str, Any]] = []
@@ -408,15 +425,22 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(name)s | %(message)s")
     parser = argparse.ArgumentParser(description="Run repeatable M12/M12.1 reliability benchmarks")
     parser.add_argument("--seeds", nargs="+", type=int, default=list(DEFAULT_SEEDS))
+    parser.add_argument("--arm", choices=("3dof", "6dof"), default="3dof")
+    parser.add_argument("--config", default=None)
     args = parser.parse_args()
     seeds = tuple(args.seeds)
 
-    summary_rows, raw_trials, validation = run_experiments(seeds=seeds)
+    summary_rows, raw_trials, validation = run_experiments(
+        seeds=seeds,
+        arm_type=args.arm,
+        config_path=args.config,
+    )
 
     BENCHMARKS_DIR.mkdir(parents=True, exist_ok=True)
-    json_path = BENCHMARKS_DIR / "reliability_results.json"
-    csv_path = BENCHMARKS_DIR / "reliability_summary.csv"
-    plot_path = BENCHMARKS_DIR / "reliability_comparison.png"
+    prefix = "task1_6dof_" if args.arm == "6dof" else ""
+    json_path = BENCHMARKS_DIR / f"{prefix}reliability_results.json"
+    csv_path = BENCHMARKS_DIR / f"{prefix}reliability_summary.csv"
+    plot_path = BENCHMARKS_DIR / f"{prefix}reliability_comparison.png"
 
     json_path.write_text(
         json.dumps(

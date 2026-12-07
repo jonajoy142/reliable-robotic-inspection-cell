@@ -252,6 +252,22 @@ class InverseKinematicsSolver:
 
     @classmethod
     def from_config(
+        cls,
+        kinematics: ForwardKinematics,
+        config: IKConfig,
+    ) -> PoseInverseKinematicsSolver:
+        """Construct a 6-DOF pose IK solver from ``IKConfig``."""
+        return cls(
+            kinematics=kinematics,
+            damping=config.damping,
+            position_tolerance_m=config.tolerance_m,
+            orientation_tolerance_deg=config.orientation_tolerance_deg,
+            max_iterations=config.max_iterations,
+            max_step_rad=config.max_step_rad,
+        )
+
+    @classmethod
+    def from_config(
         cls, kinematics: ForwardKinematics, config: IKConfig
     ) -> InverseKinematicsSolver:
         """Construct an IK solver from ``IKConfig``."""
@@ -438,17 +454,23 @@ def rotation_error_vector(target_rot: np.ndarray, current_rot: np.ndarray) -> np
 
 def desired_vertical_gripper_rotation(yaw_rad: float) -> np.ndarray:
     """Return ``3 x 3`` world rotation with tool pointing down (``-Z``) at finger yaw ``yaw_rad``."""
-    c = math.cos(float(yaw_rad))
-    s = math.sin(float(yaw_rad))
-    # local +X = -Z_world, local +Y (jaw axis) = [-sin(yaw), cos(yaw), 0], local +Z = [cos(yaw), sin(yaw), 0].
-    return np.array(
-        [
-            [0.0, -s, c],
-            [0.0, c, s],
-            [-1.0, 0.0, 0.0],
-        ],
-        dtype=float,
-    )
+    return desired_tilted_gripper_rotation(yaw_rad=yaw_rad, tilt_rad=0.0)
+
+
+def desired_tilted_gripper_rotation(yaw_rad: float, tilt_rad: float = 0.0) -> np.ndarray:
+    """Return ``3 x 3`` world rotation tilting tool ``+X`` outward by ``tilt_rad`` at horizontal jaw ``yaw_rad``.
+
+    Keeping ``tool_y = [-sin(yaw), cos(yaw), 0]`` guarantees opposing parallel-jaw fingers
+    remain at equal world height ``Z`` across non-zero pitch relaxations.
+    """
+    c_y = math.cos(float(yaw_rad))
+    s_y = math.sin(float(yaw_rad))
+    c_t = math.cos(float(tilt_rad))
+    s_t = math.sin(float(tilt_rad))
+    tool_x = np.array([s_t * c_y, s_t * s_y, -c_t], dtype=float)
+    tool_y = np.array([-s_y, c_y, 0.0], dtype=float)
+    tool_z = np.array([c_t * c_y, c_t * s_y, s_t], dtype=float)
+    return np.column_stack((tool_x, tool_y, tool_z))
 
 
 @dataclass(frozen=True)
@@ -476,6 +498,7 @@ class PoseInverseKinematicsSolver:
         (-0.55, 1.15),
         (-0.35, 0.70),
         (-0.85, 1.55),
+        (-1.20, 2.05),
         (-0.20, 0.45),
     )
 
@@ -502,6 +525,22 @@ class PoseInverseKinematicsSolver:
         self.max_step_rad = float(max_step_rad)
         self._scratch_data = mujoco.MjData(kinematics.model)
         self._base_anchor_xy = kinematics.get_joint_world_anchor(0)[:2]
+
+    @classmethod
+    def from_config(
+        cls,
+        kinematics: ForwardKinematics,
+        config: IKConfig,
+    ) -> PoseInverseKinematicsSolver:
+        """Construct a 6-DOF pose IK solver from ``IKConfig``."""
+        return cls(
+            kinematics=kinematics,
+            damping=config.damping,
+            position_tolerance_m=config.tolerance_m,
+            orientation_tolerance_deg=config.orientation_tolerance_deg,
+            max_iterations=config.max_iterations,
+            max_step_rad=config.max_step_rad,
+        )
 
     def _validate_pose(
         self,

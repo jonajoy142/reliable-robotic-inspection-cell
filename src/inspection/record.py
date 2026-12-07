@@ -56,6 +56,9 @@ class InspectionRecord:
     final_status: str = "PENDING"
     failure_reason: str | None = None
     execution_time_s: float = 0.0
+    pose_relaxation_used: bool = False
+    max_tilt_deg: float = 0.0
+    pose_relaxation_events: tuple[dict[str, Any], ...] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -97,6 +100,9 @@ class InspectionRecord:
             "final_status": self.final_status,
             "failure_reason": self.failure_reason,
             "execution_time_s": round(float(self.execution_time_s), 4),
+            "pose_relaxation_used": self.pose_relaxation_used,
+            "max_tilt_deg": round(float(self.max_tilt_deg), 2),
+            "pose_relaxation_events": list(self.pose_relaxation_events),
         }
 
 
@@ -121,10 +127,12 @@ class InspectionRunSummary:
     manipulation_faults_injected: int = 0
     recovery_attempted_events: int = 0
     recovery_succeeded_events: int = 0
+    arm_type: str = "3dof"
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "trial_name": self.trial_name,
+            "arm_type": self.arm_type,
             "mode": self.mode,
             "seed": self.seed,
             "total_detected": self.total_detected,

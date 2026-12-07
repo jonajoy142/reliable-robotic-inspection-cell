@@ -64,10 +64,17 @@ def run_yolo_vision_guided_pick(
     randomise: bool = False,
     seed: int | None = None,
     mode: str = "proposed",
+    arm: str = "3dof",
+    config_path: str | Path | None = None,
     report_path: str | Path | None = None,
 ) -> InspectionRunSummary:
     """Run the 6-part YOLO + CrackCNN inspection and sorting cell."""
-    runner = ReliableInspectionRunner()
+    resolved_cfg = (
+        Path(config_path)
+        if config_path is not None
+        else (_ROOT_DIR / "config" / ("sorting_6dof.yaml" if arm == "6dof" else "simulation.yaml"))
+    )
+    runner = ReliableInspectionRunner(config_path=resolved_cfg)
 
     if headless:
         summary = runner.run_trial(
@@ -155,6 +162,17 @@ def main() -> None:
         help="Run baseline (unvalidated, no recovery) or proposed (verified + recovery)",
     )
     parser.add_argument(
+        "--arm",
+        choices=("3dof", "6dof"),
+        default="3dof",
+        help="Arm platform to run (3dof historical baseline or 6dof shared platform)",
+    )
+    parser.add_argument(
+        "--config",
+        default=None,
+        help="Optional explicit YAML config path overriding --arm",
+    )
+    parser.add_argument(
         "--report",
         default=None,
         help="Optional JSON output path for structured inspection records",
@@ -170,6 +188,8 @@ def main() -> None:
         randomise=args.randomise,
         seed=args.seed,
         mode=args.mode,
+        arm=args.arm,
+        config_path=args.config,
         report_path=args.report,
     )
     sys.exit(0 if summary.failed == 0 and summary.total_processed > 0 else 1)
