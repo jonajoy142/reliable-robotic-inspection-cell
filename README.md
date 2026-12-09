@@ -11,6 +11,8 @@ A MuJoCo-simulated 6-DOF cell that places a machined bracket into a fixture at s
 
 ![System architecture](docs/assets/architecture.svg)
 
+Editable source: [docs/assets/architecture.drawio](docs/assets/architecture.drawio) (open in [diagrams.net](https://app.diagrams.net)).
+
 ## Headline results (MuJoCo simulation)
 
 | Metric | Result | Evidence |
