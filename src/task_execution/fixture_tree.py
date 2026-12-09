@@ -143,6 +143,11 @@ def build_fixture_tree(ops: FixtureOps, cfg: TreeConfig | None = None) -> Node:
         ops.release_and_retreat()
         return Status.SUCCESS
 
+    def _put_back(bb):
+        # Slipped part is still in hand: set it down at the pick spot, not wherever the arm happens to be.
+        getattr(ops, "put_back", ops.release_and_retreat)()
+        return Status.SUCCESS
+
     def grasp_with_recovery() -> Node:
         return Fallback(
             "GraspWithRecovery",
@@ -178,7 +183,7 @@ def build_fixture_tree(ops: FixtureOps, cfg: TreeConfig | None = None) -> Node:
                             lambda bb: bb.get("fault") == "slip" and bb.get("place_retries", 0) < cfg.max_place_retries,
                         ),
                         Action("CountReplace", lambda bb: (bb.incr("place_retries"), Status.SUCCESS)[1]),
-                        Action("ReleaseRetreat", _release),
+                        Action("PutBack", _put_back),
                         perceive_with_recovery(),
                         grasp_with_recovery(),
                         _stage("Transit", ops.transit, "motion"),

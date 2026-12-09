@@ -72,9 +72,43 @@ class CellOps:
         self._place_offset = np.asarray(place_offset_mm, dtype=float) / 1000.0
         self._workspace = workspace_m
         self.insertion = None  # last InsertionResult
+        # M22 live-fault state (all inert unless set through the methods below) + telemetry sample hook
+        self.sample_hook = None  # callable(dict) per insertion tick: t, fz, fxy, slip_mm, h_min
+        self.slip_pending_mm = 0.0
+        self.occlude_pending = 0
+        self._base = (self._noise_m, self._marker_offset_m, self._marker_offset_obs, self._place_offset.copy(), insertion)
         self._grasp_z = float(c.pp_cfg["table_surface_z_m"]) + float(c.bracket_cfg["half_height_m"]) + float(
             c.bracket_cfg["grasp_z_offset_m"]
         )
+
+    # ---- M22 live fault hooks (nominal path untouched while unused) ----
+    def set_noise(self, mm: float) -> None:
+        self._noise_m = float(mm) / 1000.0
+
+    def set_marker_drift(self, mm: float) -> None:
+        self._marker_offset_m, self._marker_offset_obs = float(mm) / 1000.0, None
+
+    def occlude(self, n_obs: int) -> None:
+        """Next ``n_obs`` localisations see nothing."""
+        self.occlude_pending = int(n_obs)
+
+    def arm_slip(self, mm: float) -> None:
+        """One-shot in-hand slip applied to the part early in the next insertion."""
+        self.slip_pending_mm = float(mm)
+
+    def set_jam(self, on: bool, offset_mm: float = 7.0, f_abort_n: float = 3.0) -> None:
+        """Jam = fixture obstruction: 7 mm lateral error on the rails plus a tight force limit (needs insertion mode)."""
+        if on:
+            self._place_offset = np.array([0.0, offset_mm / 1000.0])
+            if self._ins_cfg is not None:
+                self._ins_cfg = replace(self._ins_cfg, f_abort_n=float(f_abort_n))
+        else:
+            self._place_offset, self._ins_cfg = self._base[3].copy(), self._base[4]
+
+    def clear_faults(self) -> None:
+        self._noise_m, self._marker_offset_m, self._marker_offset_obs = self._base[:3]
+        self.slip_pending_mm, self.occlude_pending = 0.0, 0
+        self.set_jam(False)
 
     def _mv(self, xyz, yaw, dur, collide=True):
         ok, _, reason = self.cell._move_to_pose(  # noqa: SLF001
@@ -104,6 +138,9 @@ class CellOps:
 
     def localise(self) -> Observation:
         c = self.cell
+        if self.occlude_pending > 0:
+            self.occlude_pending -= 1
+            return Observation(False)
         frame = c.camera.capture_rgbd(c.data, include_segmentation=False)
         b = c.localiser.estimate_bracket_pose(frame)
         m = c.localiser.estimate_marker_pose(frame)
@@ -200,7 +237,17 @@ class CellOps:
         qp = self._qp()
         wm = ContactWrenchMonitor(c.model, c.data, str(c.bracket_cfg["body_name"]), self._FIXTURE_GEOMS)
         sm = SlipMonitor(c.model, c.data, c.fk.site_name, str(c.bracket_cfg["body_name"]))
-        ins = CompliantInserter(qp, wm, sm, self._ins_cfg, on_step=self.insertion_hook)
+        def _tick(t):
+            if self.slip_pending_mm and t > 0.1:
+                c.data.qpos[c._bracket_qadr] += self.slip_pending_mm / 1000.0  # noqa: SLF001
+                self.slip_pending_mm = 0.0
+            if self.sample_hook is not None:
+                w = wm.read()
+                self.sample_hook({"t": t, "fz": w.fz, "fxy": w.lateral, "slip_mm": sm.residual()[0], "h_min": qp.min_h})
+            if self.insertion_hook is not None:
+                self.insertion_hook(t)
+
+        ins = CompliantInserter(qp, wm, sm, self._ins_cfg, on_step=_tick)
         self.insertion = res = ins.run(qp.tip(), [x, y, seat_z], self._fix_yaw)
         if not res.success:
             tip = qp.tip()
@@ -220,6 +267,17 @@ class CellOps:
         )
         ok = bool(self.metrics.clearance_pass.get("5.0mm", False))
         return ok, "" if ok else "placement outside 5.0 mm gate"
+
+    def put_back(self) -> None:
+        """Slip recovery: return the part to its pick spot (not onto the fixture), release and retreat."""
+        b = self._bracket
+        x, y = b.position_world_m[:2]
+        hover = self._grasp_z + float(self.cell.pp_cfg["approach_height_m"])
+        self._mv([x, y, hover], b.yaw_rad, 2.0, collide=False)
+        self._mv([x, y, self._grasp_z + 0.001], b.yaw_rad, 0.6)
+        self.cell.gripper.open(duration_s=0.2)
+        self._mv([x, y, hover], b.yaw_rad, 0.8, collide=False)  # lift clear before the low observe sweep can push the part
+        self.release_and_retreat()
 
     def release_and_retreat(self) -> None:
         self._filter.reset()  # bracket moved: stale measurements must not be fused
