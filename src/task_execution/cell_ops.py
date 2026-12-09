@@ -10,13 +10,40 @@ from typing import Any
 
 import numpy as np
 
+from dataclasses import replace
+
 from perception.frames import InspectionFrameTree
-from task_execution.fixture_tree import Observation
+from perception.pose_filter import FixedLagInformationFilter
+from task_execution.fixture_tree import Observation, TreeConfig
 
 
 class CellOps:
-    def __init__(self, cell: Any, bracket_xy_m=(0.46, -0.10), bracket_yaw_deg=0.0, fixture_yaw_deg=0.0) -> None:
+    def __init__(
+        self,
+        cell: Any,
+        bracket_xy_m=(0.46, -0.10),
+        bracket_yaw_deg=0.0,
+        fixture_yaw_deg=0.0,
+        *,
+        noise_mm: float = 0.0,
+        noise_yaw_deg: float = 0.0,
+        marker_offset_mm: float = 0.0,
+        marker_offset_obs: int | None = None,
+        seed: int = 0,
+        lag: int | None = 8,
+    ) -> None:
+        """M20 injection knobs: ``noise_mm``/``noise_yaw_deg`` are the 1-sigma Gaussian sensor noise added
+        to each bracket measurement (and declared in the measurement covariance); ``marker_offset_mm`` shifts the
+        marker measurement for the first ``marker_offset_obs`` localisations (None = persistent drift)."""
         self.cell = cell
+        self._noise_m = noise_mm / 1000.0
+        self._noise_yaw = math.radians(noise_yaw_deg)
+        self._marker_offset_m = marker_offset_mm / 1000.0
+        self._marker_offset_obs = marker_offset_obs
+        self._rng = np.random.default_rng(seed)
+        self._filter = FixedLagInformationFilter(lag)
+        self._n_localise = 0
+        self.last_fit = None
         cell.reset_scene(bracket_xy_m=bracket_xy_m, bracket_yaw_deg=bracket_yaw_deg, fixture_yaw_deg=fixture_yaw_deg)
         c = cell
         self._tree0 = InspectionFrameTree.from_mujoco(
@@ -48,6 +75,22 @@ class CellOps:
         self.cell.controller.move_to_rad(self.cell._observe_q, duration_s=0.45)  # noqa: SLF001
         self.cell.gripper.open(duration_s=0.15)
 
+    @property
+    def clearance_budget_mm(self) -> float:
+        return self._clr * 1000.0
+
+    def tree_config(self, **overrides) -> TreeConfig:
+        """TreeConfig whose sigma gate equals the placement clearance budget (override via kwargs)."""
+        return TreeConfig(**{"max_sigma_mm": self.clearance_budget_mm, **overrides})
+
+    def _marker_residual_mm(self, m) -> float | None:
+        """Planar distance between measured marker and the calibrated ``T_world_fixture @ T_fixture_marker``."""
+        if not (m.found and m.position_world_m is not None):
+            return None
+        expected = (self._tree0.T_world_fixture @ self._tree0.T_fixture_marker).translation_m[:2]
+        off = self._marker_offset_m if (self._marker_offset_obs is None or self._n_localise <= self._marker_offset_obs) else 0.0
+        return float(np.linalg.norm(m.position_world_m[:2] + np.array([off, 0.0]) - expected)) * 1000.0
+
     def localise(self) -> Observation:
         c = self.cell
         frame = c.camera.capture_rgbd(c.data, include_segmentation=False)
@@ -55,13 +98,33 @@ class CellOps:
         m = c.localiser.estimate_marker_pose(frame)
         if not (b.found and b.position_world_m is not None and b.yaw_rad is not None):
             return Observation(False)
+        self._n_localise += 1
+        xy, yaw = b.position_world_m[:2].copy(), float(b.yaw_rad)
+        sigma_mm = None
+        fit = b.fit
+        self.last_fit = fit
+        sensor = np.diag([self._noise_m**2, self._noise_m**2, self._noise_yaw**2])
+        noisy = self._noise_m > 0.0 or self._noise_yaw > 0.0
+        if noisy:
+            xy = xy + self._rng.normal(0.0, self._noise_m, 2)
+            yaw = yaw + float(self._rng.normal(0.0, self._noise_yaw))
+        if fit is not None and np.all(np.isfinite(fit.cov)):
+            R = fit.cov + sensor
+        elif noisy:
+            R = sensor + np.diag([1e-8, 1e-8, 1e-8])
+        else:
+            R = None
+        if R is not None:
+            xy, yaw, P = self._filter.update(xy, yaw, R)
+            sigma_mm = self._filter.sigma_xy_mm(P)
+            b = replace(b, position_world_m=np.array([xy[0], xy[1], b.position_world_m[2]]), yaw_rad=yaw)
         self._bracket = b
         if m.found and m.T_camera_marker is not None:
             T = self._tree0.T_world_base @ self._tree0.fixture_from_camera_marker(m.T_camera_marker)
         else:
             T = self._tree0.T_world_fixture
         self._fix_xyz, self._fix_yaw = T.translation_m, T.yaw_rad
-        return Observation(True)
+        return Observation(True, sigma_mm, self._marker_residual_mm(m), self._filter.n)
 
     def grasp(self) -> tuple[bool, str]:
         c, b = self.cell, self._bracket
@@ -110,11 +173,15 @@ class CellOps:
         return ok, "" if ok else "placement outside 5.0 mm gate"
 
     def release_and_retreat(self) -> None:
+        self._filter.reset()  # bracket moved: stale measurements must not be fused
         self.cell.gripper.open(duration_s=0.15)
         self.observe()
 
     def recalibrate(self) -> bool:
-        return False  # operator-flag semantics: pause automated placement (M16 decides final semantics)
+        """Re-zero the estimator (drop fused history). The calibrated reference is NOT updated, so
+        persistent marker drift still fails the next gate and ends in safe-stop."""
+        self._filter.reset()
+        return True
 
     def safe_halt(self) -> None:
         self.cell.gripper.open(duration_s=0.15)

@@ -41,3 +41,5 @@ data/
 
 # Personal learning curriculum
 docs/learning/
+
+MUJOCO_LOG.TXT

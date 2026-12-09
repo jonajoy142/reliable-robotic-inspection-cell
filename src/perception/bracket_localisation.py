@@ -13,6 +13,28 @@ from perception.frames import TransformSE3, yaw_to_rotation_matrix
 
 
 @dataclass(frozen=True)
+class Se2Fit:
+    """Gauss-Newton SE(2) fit result with first-order uncertainty (M20).
+
+    ``cov`` is ``sigma_r^2 (J^T J)^-1`` over ``[x_m, y_m, yaw_rad]``; ``sigma_r^2 = r.r / (m - 3)``.
+    ``accepted`` is False when the fit was rejected (bounds) and the initial guess returned.
+    """
+
+    xy_m: np.ndarray
+    yaw_rad: float
+    cov: np.ndarray
+    sigma_r: float
+    residual_rms: float
+    n_residuals: int
+    accepted: bool
+
+    @property
+    def sigma_xy_mm(self) -> float:
+        """Worst-axis 1-sigma planar position uncertainty in mm (sqrt of max eigenvalue)."""
+        return 1000.0 * math.sqrt(max(float(np.linalg.eigvalsh(self.cov[:2, :2])[-1]), 0.0))
+
+
+@dataclass(frozen=True)
 class BracketPoseEstimate:
     """RGB-D pose estimate of ``machined_bracket`` in world coordinates."""
 
@@ -23,6 +45,7 @@ class BracketPoseEstimate:
     pixel_count: int
     datum_pixel_count: int
     reason: str
+    fit: Se2Fit | None = None
 
 
 @dataclass(frozen=True)
@@ -35,6 +58,7 @@ class MarkerPoseEstimate:
     T_camera_marker: TransformSE3 | None
     pixel_count: int
     reason: str
+    fit: Se2Fit | None = None
 
 
 def _mask_pixels_to_world(
@@ -159,13 +183,15 @@ class BracketLocaliser:
         v_mid = 0.5 * (float(np.percentile(v_proj, 2.0)) + float(np.percentile(v_proj, 98.0)))
 
         est_xy = mean_xy + (u_mid - self.key_center_bias_m) * long_axis + v_mid * lat_axis
+        fit: Se2Fit | None = None
         if self.refine_bracket_se2 and datum_detected:
-            est_xy, yaw_rad = self._refine_bracket_pose_se2(
+            fit = self._refine_bracket_pose_se2(
                 frame=frame,
                 init_xy=est_xy,
                 init_yaw=yaw_rad,
                 surface_z_m=z_top,
             )
+            est_xy, yaw_rad = fit.xy_m, fit.yaw_rad
         est_z = float(np.median(all_top_pts[:, 2])) - self.bracket_half_height_m
         est_xyz = np.array([float(est_xy[0]), float(est_xy[1]), est_z], dtype=float)
 
@@ -176,6 +202,7 @@ class BracketLocaliser:
             datum_detected=datum_detected,
             pixel_count=int(copper_pts.shape[0]),
             datum_pixel_count=int(datum_pts.shape[0]),
+            fit=fit,
             reason=(
                 "RGB-D bracket pose estimated (SE2 refined)"
                 if (self.refine_bracket_se2 and datum_detected)
@@ -269,14 +296,16 @@ class BracketLocaliser:
 
         refined_dir = dir_pad_xy - est_xy
         yaw_rad = math.atan2(float(refined_dir[1]), float(refined_dir[0]))
+        fit: Se2Fit | None = None
         if self.refine_marker_se2:
             z_surf = float(np.median(white_pts[:, 2]))
-            est_xy, yaw_rad = self._refine_marker_pose_se2(
+            fit = self._refine_marker_pose_se2(
                 frame=frame,
                 init_xy=est_xy,
                 init_yaw=yaw_rad,
                 surface_z_m=z_surf,
             )
+            est_xy, yaw_rad = fit.xy_m, fit.yaw_rad
         est_z = self.table_surface_z_m + 0.001
         est_xyz = np.array([float(est_xy[0]), float(est_xy[1]), est_z], dtype=float)
 
@@ -298,6 +327,7 @@ class BracketLocaliser:
             yaw_rad=yaw_rad,
             T_camera_marker=T_camera_marker,
             pixel_count=int(plate_pts.shape[0]),
+            fit=fit,
             reason=(
                 "RGB-D reference marker localised (SE2 refined)"
                 if self.refine_marker_se2
@@ -369,11 +399,46 @@ class BracketLocaliser:
         return u0, u1, v0, v1, px_xy, smooth_m
 
     @staticmethod
-    def _solve_se2_gauss_newton(
+    def _unrefined_fit(init_xy: np.ndarray, init_yaw: float) -> Se2Fit:
+        """Fit placeholder when no refinement was possible: infinite covariance, not accepted."""
+        return Se2Fit(
+            np.asarray(init_xy, dtype=float).copy(), float(init_yaw),
+            np.diag([np.inf, np.inf, np.inf]), float("inf"), float("inf"), 0, False,
+        )
+
+    @staticmethod
+    def _se2_covariance(residual_fn, x: np.ndarray) -> tuple[np.ndarray, float, float, int]:
+        """Return ``(cov, sigma_r, rms, m)`` with ``cov = sigma_r^2 (J^T J)^-1`` at ``x`` (undamped)."""
+        r = residual_fn(x)
+        m = int(r.size)
+        eps = np.array([1e-5, 1e-5, 1e-4], dtype=float)
+        jac = np.empty((m, 3), dtype=float)
+        for j in range(3):
+            xp = x.copy()
+            xp[j] += eps[j]
+            jac[:, j] = (residual_fn(xp) - r) / eps[j]
+        rr = float(np.dot(r, r))
+        sigma_r = math.sqrt(rr / max(m - 3, 1))
+        try:
+            cov = sigma_r**2 * np.linalg.inv(jac.T @ jac)
+            cov = 0.5 * (cov + cov.T)
+        except np.linalg.LinAlgError:
+            cov = np.diag([np.inf, np.inf, np.inf])
+        return cov, sigma_r, math.sqrt(rr / max(m, 1)), m
+
+    @classmethod
+    def _solve_se2_gauss_newton(cls, residual_fn, init_xy: np.ndarray, init_yaw: float) -> Se2Fit:
+        """Damped Gauss-Newton SE(2) fit (+/-15 mm, +/-15 deg bound) returning pose and covariance."""
+        xy, yaw, accepted = cls._gauss_newton(residual_fn, init_xy, init_yaw)
+        cov, sigma_r, rms, m = cls._se2_covariance(residual_fn, np.array([xy[0], xy[1], yaw], dtype=float))
+        return Se2Fit(np.asarray(xy, dtype=float).copy(), float(yaw), cov, sigma_r, rms, m, accepted)
+
+    @staticmethod
+    def _gauss_newton(
         residual_fn,
         init_xy: np.ndarray,
         init_yaw: float,
-    ) -> tuple[np.ndarray, float]:
+    ) -> tuple[np.ndarray, float, bool]:
         """Run damped Gauss-Newton SE(2) optimisation bounded within +/-15 mm and +/-15 deg."""
         x = np.array([float(init_xy[0]), float(init_xy[1]), float(init_yaw)], dtype=float)
         eps = np.array([1e-5, 1e-5, 1e-4], dtype=float)
@@ -410,8 +475,8 @@ class BracketLocaliser:
 
         dyaw = ((float(x[2]) - float(init_yaw) + math.pi) % (2.0 * math.pi)) - math.pi
         if float(np.linalg.norm(x[:2] - init_xy)) > 0.015 or abs(math.degrees(dyaw)) > 15.0:
-            return init_xy, init_yaw
-        return x[:2].copy(), ((float(x[2]) + math.pi) % (2.0 * math.pi)) - math.pi
+            return init_xy, init_yaw, False
+        return x[:2].copy(), ((float(x[2]) + math.pi) % (2.0 * math.pi)) - math.pi, True
 
     def _refine_bracket_pose_se2(
         self,
@@ -419,11 +484,11 @@ class BracketLocaliser:
         init_xy: np.ndarray,
         init_yaw: float,
         surface_z_m: float,
-    ) -> tuple[np.ndarray, float]:
+    ) -> Se2Fit:
         """Refine planar bracket ``(x, y, yaw)`` via top-surface CAD template alignment."""
         proj = self._project_roi_plane(frame, init_xy, half_extent_m=0.044, surface_z_m=surface_z_m)
         if proj is None:
-            return init_xy, init_yaw
+            return self._unrefined_fit(init_xy, init_yaw)
         u0, u1, v0, v1, px_xy, smooth_m = proj
 
         crop_rgb = frame.rgb[v0:v1, u0:u1].reshape(-1, 3).astype(float) / 255.0
@@ -471,11 +536,11 @@ class BracketLocaliser:
         init_xy: np.ndarray,
         init_yaw: float,
         surface_z_m: float,
-    ) -> tuple[np.ndarray, float]:
+    ) -> Se2Fit:
         """Refine planar marker ``(x, y, yaw)`` via continuous subpixel template fit."""
         proj = self._project_roi_plane(frame, init_xy, half_extent_m=0.045, surface_z_m=surface_z_m)
         if proj is None:
-            return init_xy, init_yaw
+            return self._unrefined_fit(init_xy, init_yaw)
         u0, u1, v0, v1, px_xy, smooth_m = proj
 
         crop_rgb = frame.rgb[v0:v1, u0:u1].reshape(-1, 3).astype(float) / 255.0

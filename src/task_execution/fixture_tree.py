@@ -31,6 +31,7 @@ class Observation:
     found: bool
     sigma_mm: float | None = None  # pose uncertainty if the estimator provides it
     marker_residual_mm: float | None = None  # marker vs calibrated T_fixture_marker
+    n_obs: int = 1  # measurements fused into sigma_mm (M20 information filter)
 
 
 @dataclass(frozen=True)
