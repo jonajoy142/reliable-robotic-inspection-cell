@@ -234,10 +234,13 @@ class FixtureTaskCell:
         bracket_xy_m: Sequence[float] = (0.46, -0.10),
         bracket_yaw_deg: float = 0.0,
         fixture_yaw_deg: float = 0.0,
+        keep_arm: bool = False,
     ) -> None:
-        """Reset MuJoCo state cleanly and place the bracket/fixture at requested poses."""
+        """Reset MuJoCo state cleanly and place the bracket/fixture at requested poses.
+        ``keep_arm``: leave the arm at its current joints (live viewer cycles) instead of snapping it home."""
+        q0 = self.controller.get_actual_joint_positions_rad() if keep_arm else self._initial_q
         mujoco.mj_resetData(self.model, self.data)
-        self.controller.set_configuration_rad(self._initial_q)
+        self.controller.set_configuration_rad(q0)
         self.gripper.set_configuration_width_m(float(self.cfg["gripper"]["open_width_m"]))
 
         # Optionally update static fixture yaw in model before mj_forward.
@@ -310,6 +313,7 @@ class FixtureTaskCell:
         viewer: Any = None,
         realtime: bool = False,
         max_joint_speed_rad_s: float | None = None,
+        start_from_command: bool = False,
     ) -> tuple[bool, int, str]:
         ok, q_target, reason = self._solve_waypoint(target_xyz_m, target_yaw_rad)
         if not ok or q_target is None:
@@ -328,6 +332,7 @@ class FixtureTaskCell:
             realtime=realtime,
             collision_checker=self.collision_checker if abort_on_collision else None,
             abort_on_collision=abort_on_collision,
+            start_from_command=start_from_command,
         )
         if not move_res.success and move_res.aborted:
             return False, move_res.steps_executed, move_res.reason

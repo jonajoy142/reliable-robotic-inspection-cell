@@ -2,7 +2,7 @@
 
 A MuJoCo-simulated 6-DOF cell that places a machined bracket into a fixture at sub-millimetre tolerance, using calibrated pose uncertainty, a deterministic behavior tree with bounded recovery, a QP/CBF safety envelope and force-guarded insertion. Simulation only; no physical-robot claims.
 
-![tests](https://img.shields.io/badge/tests-189%20passing-brightgreen) ![scope](https://img.shields.io/badge/scope-simulation%20only-blue)
+![tests](https://img.shields.io/badge/tests-201%20passing-brightgreen) ![scope](https://img.shields.io/badge/scope-simulation%20only-blue)
 
 ![Demo Video Placeholder](docs/assets/demo_preview.gif)
 <!-- TODO: drop the ~60 s split-screen MuJoCo + HUD capture at docs/assets/demo_preview.gif (the image link above is a placeholder). -->
@@ -67,14 +67,34 @@ Details, CIs and caveats (N = 10 per condition): [BENCHMARKS](docs/BENCHMARKS.md
 
 ## Quickstart
 
+Run from the repo root. `python3` = the project venv (`.venv_cv`). On macOS the live window needs `mjpython`.
+
 ```bash
-python3 -m unittest discover                                                   # 189 tests
+# --- tests ---
+python3 -m unittest discover                                                   # full suite (201 tests, ~4 min)
+
+# --- Task 1: precision fixture insertion (bracket -> fixture, 0.5 mm clearance) ---
+python3 experiments/run_m22_live_demo.py --headless --scenario nominal         # no window; prints outcome
 python3 experiments/run_m22_live_demo.py --headless --scenario noise --hud     # noise -> reobserve -> success
+python3 experiments/run_m22_live_demo.py --headless --scenario jam --jsonl out.jsonl   # export telemetry frames
 python3 experiments/run_m22_live_demo.py                                       # interactive HUD (TTY): n d s o j c q
+.venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --scenario nominal     # live MuJoCo window
+.venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --scenario jam         # fault: safe stop
+.venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --scenario nominal --cycles 2   # repeat the fixture task
 python3 experiments/run_m21_insertion_benchmark.py                             # stiff vs compliant insertion
-.venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --scenario jam  # live MuJoCo viewer (macOS needs mjpython)
+
+# --- Task 2: sorting (pick, inspect, place in PASS / DEFECT bin; separate scene) ---
+.venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --task sorting                 # all 6 parts, seeded, 3 defective
+.venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --task sorting --seed 3        # different poses / defects
+.venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --task sorting --object part_cylinder --defect line   # one part
+python3 experiments/run_m22_live_demo.py --headless --task sorting             # no window; one line per part
+python3 experiments/run_reliability_experiments.py --arm 6dof                  # full sorting reliability benchmark (slow)
+
+# --- other ---
 python3 tools/wilson_ci.py                                                     # CIs from saved M12 results
 ```
+
+Viewer options: `--speed S` (sim s per wall s, 0 = unpaced), `--motion-scale K` (stretch free-space moves; default 2 fixture / 3 sorting), `--no-hold` (exit when done instead of keeping the final pose on screen), `--cycle-pause S`. Sorting part names: `part_block`, `part_cylinder`, `part_small_block`, each also with `_2`; defect shapes: `line`, `l_shape`, `cross`, `branch`, `chip`.
 
 Scenarios: `nominal`, `noise`, `occlude`, `drift`, `slip`, `jam`. Requires MuJoCo and (for rendering) an OpenGL context.
 

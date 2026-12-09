@@ -278,11 +278,15 @@ class QPTaskController:
             self.min_h_actual = min(self.min_h_actual, float(min(bar.h(self.tip()) for bar in self.barriers)))
         return sol
 
-    def move_to(self, target_xyz, yaw_rad: float | None = 0.0) -> QPMoveResult:
-        """Servo to ``target_xyz`` until within ``pos_tol_m`` or ``timeout_s``."""
+    def move_to(self, target_xyz, yaw_rad: float | None = 0.0, continue_command: bool = False) -> QPMoveResult:
+        """Servo to ``target_xyz`` until within ``pos_tol_m`` or ``timeout_s``.
+
+        ``continue_command``: keep integrating from the previous command instead of re-latching to the measured pose
+        (a re-latch right after a contact phase snaps the setpoint back by the contact deflection: a visible jerk)."""
         self.fallbacks, self.min_h, self.min_h_actual, self.max_abs_dq = 0, math.inf, math.inf, 0.0
         self.min_limit_margin, self.active = math.inf, set()
-        self.begin()
+        if not (continue_command and self._q_cmd is not None):
+            self.begin()
         target = np.asarray(target_xyz, dtype=float)
         n = int(self.cfg.timeout_s / self.dt)
         err = float("inf")

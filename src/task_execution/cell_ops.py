@@ -37,6 +37,7 @@ class CellOps:
         place_offset_mm=(0.0, 0.0),
         workspace_m=((0.15, -0.35, 0.352), (0.70, 0.45, 0.60)),
         viewer=None,
+        keep_arm: bool = False,
     ) -> None:
         """M20 injection knobs: ``noise_mm``/``noise_yaw_deg`` are the 1-sigma Gaussian sensor noise added
         to each bracket measurement (and declared in the measurement covariance); ``marker_offset_mm`` shifts the
@@ -53,7 +54,7 @@ class CellOps:
         self._filter = FixedLagInformationFilter(lag)
         self._n_localise = 0
         self.last_fit = None
-        cell.reset_scene(bracket_xy_m=bracket_xy_m, bracket_yaw_deg=bracket_yaw_deg, fixture_yaw_deg=fixture_yaw_deg)
+        cell.reset_scene(bracket_xy_m=bracket_xy_m, bracket_yaw_deg=bracket_yaw_deg, fixture_yaw_deg=fixture_yaw_deg, keep_arm=keep_arm)
         c = cell
         self._tree0 = InspectionFrameTree.from_mujoco(
             c.model, c.data,
@@ -74,6 +75,7 @@ class CellOps:
         self._place_offset = np.asarray(place_offset_mm, dtype=float) / 1000.0
         self._workspace = workspace_m
         self.insertion = None  # last InsertionResult
+        self._after_qp = False  # next position-controlled move continues from the QP's last command (no setpoint step)
         # M22 live-fault state (all inert unless set through the methods below) + telemetry sample hook
         self.sample_hook = None  # callable(dict) per insertion tick: t, fz, fxy, slip_mm, h_min
         self.slip_pending_mm = 0.0
@@ -112,15 +114,33 @@ class CellOps:
         self.slip_pending_mm, self.occlude_pending = 0.0, 0
         self.set_jam(False)
 
+    def _scale(self) -> float:
+        return float(getattr(self.viewer, "motion_scale", 1.0)) if self.viewer is not None else 1.0
+
+    def _beat(self, seconds: float) -> None:
+        """Viewer-only pause at a phase boundary (no physics, no effect headless)."""
+        if self.viewer is not None and hasattr(self.viewer, "dwell"):
+            self.viewer.dwell(seconds)
+
+    def _to_observe(self, dur: float = 0.45) -> None:
+        q = self.cell._observe_q  # noqa: SLF001
+        if self.viewer is not None:  # speed-capped, eased joint move: no 0.45 s whip across the cell
+            dq = float(np.max(np.abs(np.asarray(q) - self.cell.controller.get_actual_joint_positions_rad())))
+            dur = max(dur * self._scale(), math.pi * 0.5 * dq / 0.65)
+        self.cell.controller.move_to_rad(q, duration_s=dur, viewer=self.viewer)
+
     def _mv(self, xyz, yaw, dur, collide=True):
         ok, _, reason = self.cell._move_to_pose(  # noqa: SLF001
-            np.array(xyz), yaw, dur, abort_on_collision=collide, max_joint_speed_rad_s=self._cap, viewer=self.viewer
+            np.array(xyz), yaw, dur * self._scale(), abort_on_collision=collide, max_joint_speed_rad_s=self._cap, viewer=self.viewer,
+            start_from_command=self._after_qp,
         )
+        self._after_qp = False  # only the first move after a QP phase needs the hand-over
         return ok, reason
 
     def observe(self) -> None:
-        self.cell.controller.move_to_rad(self.cell._observe_q, duration_s=0.45, viewer=self.viewer)  # noqa: SLF001
+        self._to_observe()
         self.cell.gripper.open(duration_s=0.15, viewer=self.viewer)
+        self._beat(0.8)
 
     @property
     def clearance_budget_mm(self) -> float:
@@ -143,6 +163,7 @@ class CellOps:
         if self.occlude_pending > 0:
             self.occlude_pending -= 1
             return Observation(False)
+        self._beat(1.0)  # camera exposure / perception
         frame = c.camera.capture_rgbd(c.data, include_segmentation=False)
         b = c.localiser.estimate_bracket_pose(frame)
         m = c.localiser.estimate_marker_pose(frame)
@@ -174,6 +195,7 @@ class CellOps:
         else:
             T = self._tree0.T_world_fixture
         self._fix_xyz, self._fix_yaw = T.translation_m, T.yaw_rad
+        self._beat(1.0)  # show the result before the arm moves
         return Observation(True, sigma_mm, self._marker_residual_mm(m), self._filter.n)
 
     def grasp(self) -> tuple[bool, str]:
@@ -186,18 +208,22 @@ class CellOps:
                 return False, reason
         c.gripper.close(duration_s=self._close, viewer=self.viewer)
         c._step_wait(int(pp["grasp_settle_steps"]), viewer=self.viewer)  # noqa: SLF001
+        self._beat(0.5)
         ok, reason = self._mv([xy[0], xy[1], self._grasp_z + float(pp["lift_height_m"])], yaw, self._lift)
         if not ok:
             return False, reason
         gain = float(c.data.qpos[c._bracket_qadr + 2]) - self._init_z  # noqa: SLF001
         if gain < float(pp["min_lift_gain_m"]):
             return False, f"Missed grasp (lift gain {gain * 1000:.1f} mm)"
+        self._beat(0.5)
         return True, ""
 
     def transit(self) -> tuple[bool, str]:
         pp = self.cell.pp_cfg
         x, y = self._fix_xyz[:2]
-        return self._mv([x, y, self._grasp_z + self._clr + float(pp["approach_height_m"])], self._fix_yaw, float(pp["move_duration_s"]))
+        r = self._mv([x, y, self._grasp_z + self._clr + float(pp["approach_height_m"])], self._fix_yaw, float(pp["move_duration_s"]))
+        self._beat(0.5)
+        return r
 
     def place(self) -> tuple[bool, str]:
         if self._ins_cfg is None:
@@ -217,7 +243,7 @@ class CellOps:
         c.gripper.open(duration_s=0.20, viewer=self.viewer)
         c._step_wait(int(c.pp_cfg["release_settle_steps"]), viewer=self.viewer)  # noqa: SLF001
         self._mv([x, y, self._grasp_z + self._clr + float(c.pp_cfg["approach_height_m"])], self._fix_yaw, 0.40, collide=False)
-        c.controller.move_to_rad(c._observe_q, duration_s=0.45, viewer=self.viewer)  # noqa: SLF001
+        self._to_observe()
         return True, ""
 
     _FIXTURE_GEOMS = ("fixture_rail_left", "fixture_rail_right", "fixture_rail_back", "fixture_rail_front_pos", "fixture_rail_front_neg")
@@ -236,6 +262,7 @@ class CellOps:
         ok, reason = self._mv([x, y, seat_z + 0.014], self._fix_yaw, 0.50)
         if not ok:
             return False, reason
+        self._beat(0.5)  # aligned over the fixture, before the force-guarded insertion
         qp = self._qp()
         wm = ContactWrenchMonitor(c.model, c.data, str(c.bracket_cfg["body_name"]), self._FIXTURE_GEOMS)
         sm = SlipMonitor(c.model, c.data, c.fk.site_name, str(c.bracket_cfg["body_name"]))
@@ -251,9 +278,10 @@ class CellOps:
 
         ins = CompliantInserter(qp, wm, sm, self._ins_cfg, on_step=_tick)
         self.insertion = res = ins.run(qp.tip(), [x, y, seat_z], self._fix_yaw)
+        self._after_qp = True
         if not res.success:
             tip = qp.tip()
-            qp.move_to([tip[0], tip[1], tip[2] + 0.04], self._fix_yaw)  # retract while still holding
+            qp.move_to([tip[0], tip[1], tip[2] + 0.04], self._fix_yaw, continue_command=True)  # retract while still holding, no setpoint snap
             return False, res.reason
         return self._release_and_leave(x, y)
 
@@ -268,6 +296,7 @@ class CellOps:
             tight_yaw_tolerance_deg=float(c.fixture_cfg["tight_yaw_tolerance_deg"]),
         )
         ok = bool(self.metrics.clearance_pass.get("5.0mm", False))
+        self._beat(1.5)  # keep the completed (or failed) placement on screen
         return ok, "" if ok else "placement outside 5.0 mm gate"
 
     def put_back(self) -> None:
@@ -293,4 +322,9 @@ class CellOps:
         return True
 
     def safe_halt(self) -> None:
-        self.cell.gripper.open(duration_s=0.15, viewer=self.viewer)
+        """Freeze. A part that is currently lifted off its support stays gripped (opening would drop it from
+        height: a fast, uncontrolled component motion); an unloaded gripper is opened as before."""
+        c = self.cell
+        lifted = float(c.data.qpos[c._bracket_qadr + 2]) - self._init_z > 0.004  # noqa: SLF001
+        if not lifted:
+            c.gripper.open(duration_s=0.15, viewer=self.viewer)

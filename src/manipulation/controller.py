@@ -173,14 +173,22 @@ class RobotController:
         settle_steps: int | None = None,
         collision_checker: CollisionChecker | None = None,
         abort_on_collision: bool = False,
+        start_from_command: bool = False,
     ) -> MoveResult:
-        """Smoothly command the robot from its current pose to ``target_rad``."""
+        """Smoothly command the robot from its current pose to ``target_rad``.
+
+        ``start_from_command``: ramp from the last commanded setpoint instead of the measured pose, so a hand-over
+        from another controller (QP insertion, whose command leads the arm) has no one-step setpoint discontinuity."""
         ok, reason = self.validate_joint_limits_rad(target_rad)
         if not ok:
             raise JointLimitError(reason)
 
         target = np.asarray(target_rad, dtype=float).copy()
-        start = self.get_actual_joint_positions_rad()
+        start = (
+            np.asarray(self.data.ctrl[self.actuator_ids], dtype=float).copy()
+            if start_from_command
+            else self.get_actual_joint_positions_rad()
+        )
         move_duration = (
             self.config.default_step_duration_s
             if duration_s is None

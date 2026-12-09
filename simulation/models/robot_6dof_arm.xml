@@ -8,30 +8,45 @@
                   size="0.09 0.09"
                   rgba="0.22 0.22 0.25 1"/>
 
+            <!-- visual-only (density 0, no contacts): floor flange + pedestal that close the 0.18 m gap between base_visual and the turret -->
+            <geom name="base_flange_vis" type="cylinder" pos="0 0 -0.176" size="0.13 0.004" contype="0" conaffinity="0" density="0" rgba="0.14 0.14 0.17 1"/>
+            <geom name="pedestal_vis" type="cylinder" pos="0 0 0.09" size="0.065 0.09" contype="0" conaffinity="0" density="0" rgba="0.22 0.22 0.25 1"/>
+
             <body name="yaw_turret" pos="0 0 0.18" gravcomp="1">
                 <joint name="base_yaw_joint" type="hinge" axis="0 0 1" range="-3.1416 3.1416" damping="5"/>
                 <geom name="base_column" type="cylinder" pos="0 0 0.09" size="0.05 0.09" contype="0" conaffinity="0" rgba="0.30 0.30 0.34 1"/>
+
+                <geom name="shoulder_hub_vis" type="cylinder" fromto="0 -0.065 0.18 0 0.065 0.18" size="0.058" contype="0" conaffinity="0" density="0" rgba="0.55 0.58 0.64 1"/>
 
                 <body name="upper_arm" pos="0 0 0.18" gravcomp="1">
                     <joint name="shoulder_joint" type="hinge" axis="0 1 0" range="-1.5708 1.5708" damping="4"/>
                     <geom name="upper_arm_link" type="capsule" fromto="0 0 0 0.42 0 0" size="0.042" rgba="0.15 0.40 0.85 1"/>
 
+                    <geom name="elbow_hub_vis" type="cylinder" fromto="0.42 -0.052 0 0.42 0.052 0" size="0.046" contype="0" conaffinity="0" density="0" rgba="0.55 0.58 0.64 1"/>
+
                     <body name="forearm" pos="0.42 0 0" gravcomp="1">
                         <joint name="elbow_joint" type="hinge" axis="0 1 0" range="-2.3562 2.3562" damping="3"/>
                         <geom name="forearm_link" type="capsule" fromto="0 0 0 0.33 0 0" size="0.030" rgba="0.15 0.75 0.45 1"/>
+
+                        <geom name="wrist_hub_vis" type="sphere" pos="0.33 0 0" size="0.034" contype="0" conaffinity="0" density="0" rgba="0.55 0.58 0.64 1"/>
 
                         <body name="wrist_roll" pos="0.33 0 0" gravcomp="1">
                             <joint name="wrist_roll_joint" type="hinge" axis="1 0 0" range="-3.1416 3.1416" damping="2.5"/>
                             <geom name="wrist_roll_link" type="capsule" fromto="0 0 0 0.03 0 0" size="0.024" contype="0" conaffinity="0" rgba="0.45 0.55 0.75 1"/>
 
+                            <geom name="wrist_roll_housing_vis" type="cylinder" fromto="0 0 0 0.03 0 0" size="0.032" contype="0" conaffinity="0" density="0" rgba="0.45 0.55 0.75 1"/>
+
                             <body name="wrist_pitch" pos="0.03 0 0" gravcomp="1">
                                 <joint name="wrist_pitch_joint" type="hinge" axis="0 1 0" range="-2.3562 2.3562" damping="2.5"/>
                                 <geom name="wrist_pitch_link" type="capsule" fromto="0 0 0 0.02 0 0" size="0.022" contype="0" conaffinity="0" rgba="0.65 0.50 0.30 1"/>
+
+                                <geom name="wrist_pitch_hub_vis" type="cylinder" fromto="0 -0.036 0 0 0.036 0" size="0.028" contype="0" conaffinity="0" density="0" rgba="0.65 0.50 0.30 1"/>
 
                                 <body name="gripper_base" pos="0.02 0 0" gravcomp="1">
                                     <joint name="wrist_yaw_joint" type="hinge" axis="1 0 0" range="-3.1416 3.1416" damping="2.0"/>
                                     <geom name="gripper_palm_vis" type="box" pos="0.015 0 0" size="0.017 0.056 0.020" contype="0" conaffinity="0" rgba="0.20 0.22 0.26 1"/>
                                     <geom name="gripper_palm" type="box" pos="0.015 0 0" size="0.015 0.052 0.016" rgba="0.20 0.22 0.26 0"/>
+                                    <geom name="tool_flange_vis" type="cylinder" fromto="-0.008 0 0 0.004 0 0" size="0.034" contype="0" conaffinity="0" density="0" rgba="0.75 0.77 0.80 1"/>
                                     <site name="tool_tip" pos="0.10 0 0" size="0.015" rgba="1 0.2 0.1 1"/>
 
                                     <body name="left_finger" pos="0.03 0 0" gravcomp="1">

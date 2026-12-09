@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from pathlib import Path
 import time
@@ -318,6 +319,10 @@ class ReliableInspectionRunner:
 
         dt = float(model.opt.timestep)
         observe_rad = np.radians(self.perc_cfg.observe_arm_angles_deg)
+        # Live viewer only: stretch every free-space move so a human can follow it (1.0 = benchmark timing).
+        ms = float(getattr(viewer, "motion_scale", 1.0)) if viewer is not None else 1.0
+        if ms != 1.0:
+            executor.config = dataclasses.replace(executor.config, move_duration_s=executor.config.move_duration_s * ms)
 
         def safe_return_to_pose(
             angles_rad: np.ndarray,
@@ -334,16 +339,16 @@ class ReliableInspectionRunner:
                 )
                 drop_z = self.sim_cfg.pick_and_place.table_surface_z_m + 0.055
                 ok_xy, _ = executor._move_ee_to(
-                    [safe_xy[0], safe_xy[1], safe_z], 0.7, viewer, realtime
+                    [safe_xy[0], safe_xy[1], safe_z], 0.7 * ms, viewer, realtime
                 )
                 if ok_xy:
                     executor._move_ee_to(
-                        [safe_xy[0], safe_xy[1], drop_z], 0.5, viewer, realtime
+                        [safe_xy[0], safe_xy[1], drop_z], 0.5 * ms, viewer, realtime
                     )
             gripper.open(viewer=viewer, realtime=realtime)
             res = arm.move_to_rad(
                 angles_rad,
-                duration_s=0.8,
+                duration_s=0.8 * ms,
                 viewer=viewer,
                 realtime=realtime,
                 collision_checker=checker,
@@ -359,7 +364,7 @@ class ReliableInspectionRunner:
             nonlocal perception_faults_injected
             obs_move = arm.move_to_rad(
                 observe_rad,
-                duration_s=0.9,
+                duration_s=0.9 * ms,
                 viewer=viewer,
                 realtime=realtime,
                 collision_checker=checker,
