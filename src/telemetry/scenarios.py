@@ -31,16 +31,16 @@ class ScenarioResult:
     recorder: TelemetryRecorder
 
 
-def run_scenario(cell, name: str, jsonl_path=None, on_frame=None, seed: int = 1) -> ScenarioResult:
+def run_scenario(cell, name: str, jsonl_path=None, on_frame=None, seed: int = 1, viewer=None, stream=None, kpis=None) -> ScenarioResult:
     cmds = SCENARIOS[name][0]
     inj = FaultInjector()
     for cmd, val in cmds:
         inj.submit(cmd, val)
-    stream = TelemetryStream(jsonl_path=jsonl_path)
+    stream = stream or TelemetryStream(jsonl_path=jsonl_path)
     if on_frame:
         stream.subscribe(on_frame)
-    ops = CellOps(cell, insertion=InsertionConfig(), seed=seed)
-    rec = TelemetryRecorder(stream, inj)
+    ops = CellOps(cell, insertion=InsertionConfig(), seed=seed, viewer=viewer)
+    rec = TelemetryRecorder(stream, inj, **({'kpis': kpis} if kpis is not None else {}))
     outcome, bb, trace = run_instrumented_mission(ops, ops.tree_config(), rec)
     stream.close()
     return ScenarioResult(name, outcome, bb, trace, stream, rec)

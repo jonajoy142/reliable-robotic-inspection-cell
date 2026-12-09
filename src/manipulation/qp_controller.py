@@ -197,7 +197,8 @@ class QPMoveResult:
 class QPTaskController:
     """Drives a ``RobotController``'s position actuators with QP-resolved joint velocities."""
 
-    def __init__(self, controller, barriers: Sequence[Barrier] = (), config: QPControllerConfig | None = None):
+    def __init__(self, controller, barriers: Sequence[Barrier] = (), config: QPControllerConfig | None = None, viewer=None):
+        self.viewer = viewer  # optional MuJoCo viewer: synced after every physics step
         self.ctl = controller
         self.model, self.data, self.fk = controller.model, controller.data, controller.kinematics
         self.barriers = list(barriers)
@@ -262,6 +263,8 @@ class QPTaskController:
         self.ctl.set_target_rad(self._q_cmd)
         for _ in range(self._substeps):
             mujoco.mj_step(self.model, self.data)
+            if self.viewer is not None:
+                self.viewer.sync()
             if collision is not None:
                 collision()
         self.max_abs_dq = max(self.max_abs_dq, float(np.max(np.abs(sol.dq))))
@@ -285,6 +288,9 @@ class QPTaskController:
         err = float("inf")
         steps = 0
         for steps in range(1, n + 1):
+            if self.viewer is not None and not self.viewer.is_running():
+                return QPMoveResult(False, "viewer closed", steps, float(np.linalg.norm(self.tip() - target)), self.min_h,
+                                    self.max_abs_dq, self.min_limit_margin, self.fallbacks, set(self.active), self.min_h_actual)
             self.step(target, yaw_rad)
             err = float(np.linalg.norm(self.tip() - target))
             if err <= self.cfg.pos_tol_m:

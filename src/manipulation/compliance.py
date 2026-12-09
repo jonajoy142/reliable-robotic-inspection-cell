@@ -212,6 +212,9 @@ class CompliantInserter:
             return res
 
         for k in range(n_max):
+            if qp.viewer is not None and not qp.viewer.is_running():
+                res.steps = k
+                return finish(False, "motion", "Aborted: viewer closed")
             w = self.wrench.read()
             slip_mm, slip_deg = self.slip.residual() if self.slip is not None else (0.0, 0.0)
             res.peak_force_n = max(res.peak_force_n, w.magnitude)

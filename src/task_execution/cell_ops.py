@@ -36,6 +36,7 @@ class CellOps:
         insertion: InsertionConfig | None = None,
         place_offset_mm=(0.0, 0.0),
         workspace_m=((0.15, -0.35, 0.352), (0.70, 0.45, 0.60)),
+        viewer=None,
     ) -> None:
         """M20 injection knobs: ``noise_mm``/``noise_yaw_deg`` are the 1-sigma Gaussian sensor noise added
         to each bracket measurement (and declared in the measurement covariance); ``marker_offset_mm`` shifts the
@@ -43,6 +44,7 @@ class CellOps:
         M21: passing ``insertion`` replaces the open-loop Place descent with the QP/CBF force-guarded insertion
         (``insertion.compliant=False`` = stiff baseline); ``place_offset_mm`` injects a fixture-localisation error."""
         self.cell = cell
+        self.viewer = viewer  # optional MuJoCo viewer (or proxy): every stepping primitive syncs it
         self._noise_m = noise_mm / 1000.0
         self._noise_yaw = math.radians(noise_yaw_deg)
         self._marker_offset_m = marker_offset_mm / 1000.0
@@ -112,13 +114,13 @@ class CellOps:
 
     def _mv(self, xyz, yaw, dur, collide=True):
         ok, _, reason = self.cell._move_to_pose(  # noqa: SLF001
-            np.array(xyz), yaw, dur, abort_on_collision=collide, max_joint_speed_rad_s=self._cap
+            np.array(xyz), yaw, dur, abort_on_collision=collide, max_joint_speed_rad_s=self._cap, viewer=self.viewer
         )
         return ok, reason
 
     def observe(self) -> None:
-        self.cell.controller.move_to_rad(self.cell._observe_q, duration_s=0.45)  # noqa: SLF001
-        self.cell.gripper.open(duration_s=0.15)
+        self.cell.controller.move_to_rad(self.cell._observe_q, duration_s=0.45, viewer=self.viewer)  # noqa: SLF001
+        self.cell.gripper.open(duration_s=0.15, viewer=self.viewer)
 
     @property
     def clearance_budget_mm(self) -> float:
@@ -182,8 +184,8 @@ class CellOps:
             ok, reason = self._mv([xy[0], xy[1], z], yaw, dur)
             if not ok:
                 return False, reason
-        c.gripper.close(duration_s=self._close)
-        c._step_wait(int(pp["grasp_settle_steps"]))  # noqa: SLF001
+        c.gripper.close(duration_s=self._close, viewer=self.viewer)
+        c._step_wait(int(pp["grasp_settle_steps"]), viewer=self.viewer)  # noqa: SLF001
         ok, reason = self._mv([xy[0], xy[1], self._grasp_z + float(pp["lift_height_m"])], yaw, self._lift)
         if not ok:
             return False, reason
@@ -212,10 +214,10 @@ class CellOps:
 
     def _release_and_leave(self, x, y) -> tuple[bool, str]:
         c = self.cell
-        c.gripper.open(duration_s=0.20)
-        c._step_wait(int(c.pp_cfg["release_settle_steps"]))  # noqa: SLF001
+        c.gripper.open(duration_s=0.20, viewer=self.viewer)
+        c._step_wait(int(c.pp_cfg["release_settle_steps"]), viewer=self.viewer)  # noqa: SLF001
         self._mv([x, y, self._grasp_z + self._clr + float(c.pp_cfg["approach_height_m"])], self._fix_yaw, 0.40, collide=False)
-        c.controller.move_to_rad(c._observe_q, duration_s=0.45)  # noqa: SLF001
+        c.controller.move_to_rad(c._observe_q, duration_s=0.45, viewer=self.viewer)  # noqa: SLF001
         return True, ""
 
     _FIXTURE_GEOMS = ("fixture_rail_left", "fixture_rail_right", "fixture_rail_back", "fixture_rail_front_pos", "fixture_rail_front_neg")
@@ -224,7 +226,7 @@ class CellOps:
         c = self.cell
         lo, hi = self._workspace
         return QPTaskController(c.controller, workspace_box_barriers(lo, hi), QPControllerConfig(
-            dq_max_rad_s=self._cap or 1.0))
+            dq_max_rad_s=self._cap or 1.0), viewer=self.viewer)
 
     def _place_compliant(self) -> tuple[bool, str]:
         """Hover over the (offset) fixture target, then force-guarded QP descent (M21)."""
@@ -275,13 +277,13 @@ class CellOps:
         hover = self._grasp_z + float(self.cell.pp_cfg["approach_height_m"])
         self._mv([x, y, hover], b.yaw_rad, 2.0, collide=False)
         self._mv([x, y, self._grasp_z + 0.001], b.yaw_rad, 0.6)
-        self.cell.gripper.open(duration_s=0.2)
+        self.cell.gripper.open(duration_s=0.2, viewer=self.viewer)
         self._mv([x, y, hover], b.yaw_rad, 0.8, collide=False)  # lift clear before the low observe sweep can push the part
         self.release_and_retreat()
 
     def release_and_retreat(self) -> None:
         self._filter.reset()  # bracket moved: stale measurements must not be fused
-        self.cell.gripper.open(duration_s=0.15)
+        self.cell.gripper.open(duration_s=0.15, viewer=self.viewer)
         self.observe()
 
     def recalibrate(self) -> bool:
@@ -291,4 +293,4 @@ class CellOps:
         return True
 
     def safe_halt(self) -> None:
-        self.cell.gripper.open(duration_s=0.15)
+        self.cell.gripper.open(duration_s=0.15, viewer=self.viewer)

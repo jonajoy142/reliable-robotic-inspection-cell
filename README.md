@@ -2,7 +2,7 @@
 
 A MuJoCo-simulated 6-DOF cell that places a machined bracket into a fixture at sub-millimetre tolerance, using calibrated pose uncertainty, a deterministic behavior tree with bounded recovery, a QP/CBF safety envelope and force-guarded insertion. Simulation only; no physical-robot claims.
 
-![tests](https://img.shields.io/badge/tests-176%20passing-brightgreen) ![scope](https://img.shields.io/badge/scope-simulation%20only-blue)
+![tests](https://img.shields.io/badge/tests-189%20passing-brightgreen) ![scope](https://img.shields.io/badge/scope-simulation%20only-blue)
 
 ![Demo Video Placeholder](docs/assets/demo_preview.gif)
 <!-- TODO: drop the ~60 s split-screen MuJoCo + HUD capture at docs/assets/demo_preview.gif (the image link above is a placeholder). -->
@@ -68,10 +68,11 @@ Details, CIs and caveats (N = 10 per condition): [BENCHMARKS](docs/BENCHMARKS.md
 ## Quickstart
 
 ```bash
-python3 -m unittest discover                                                   # 176 tests
+python3 -m unittest discover                                                   # 189 tests
 python3 experiments/run_m22_live_demo.py --headless --scenario noise --hud     # noise -> reobserve -> success
 python3 experiments/run_m22_live_demo.py                                       # interactive HUD (TTY): n d s o j c q
 python3 experiments/run_m21_insertion_benchmark.py                             # stiff vs compliant insertion
+.venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --scenario jam  # live MuJoCo viewer (macOS needs mjpython)
 python3 tools/wilson_ci.py                                                     # CIs from saved M12 results
 ```
 
