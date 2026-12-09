@@ -103,10 +103,13 @@ class FixtureTaskCell:
         arm_type: str = "6dof",
         config_path: Path | str | None = None,
         use_precision_controller: bool = True,
+        use_grasp_stability: bool = True,
     ) -> None:
         if arm_type not in ("3dof", "6dof"):
             raise ValueError(f"arm_type must be '3dof' or '6dof', got {arm_type!r}")
         self.arm_type = arm_type
+        self._use_precision_controller = bool(use_precision_controller)
+        self._use_grasp_stability = bool(use_grasp_stability)
         self.root_dir = get_project_root()
         resolved_cfg = (
             Path(config_path).resolve()
@@ -210,6 +213,7 @@ class FixtureTaskCell:
             bracket_half_height_m=float(self.bracket_cfg["half_height_m"]),
             key_center_bias_m=0.004,
             refine_marker_se2=(self.arm_type == "6dof"),
+            refine_bracket_se2=(self.arm_type == "6dof" and self._use_grasp_stability),
         )
         self.verifier = FixturePlacementVerifier(
             self.model,
@@ -305,13 +309,21 @@ class FixtureTaskCell:
         abort_on_collision: bool = True,
         viewer: Any = None,
         realtime: bool = False,
+        max_joint_speed_rad_s: float | None = None,
     ) -> tuple[bool, int, str]:
         ok, q_target, reason = self._solve_waypoint(target_xyz_m, target_yaw_rad)
         if not ok or q_target is None:
             return False, 0, reason
+        effective_dur = float(duration_s)
+        if max_joint_speed_rad_s is not None and max_joint_speed_rad_s > 0.0:
+            q_now = self.controller.get_actual_joint_positions_rad()
+            max_dq = float(np.max(np.abs(q_target - q_now)))
+            # Cosine blend peak speed is (pi / 2) * max_dq / duration.
+            min_dur = (math.pi * 0.5 * max_dq) / float(max_joint_speed_rad_s)
+            effective_dur = max(effective_dur, min_dur)
         move_res = self.controller.move_to_rad(
             q_target,
-            duration_s=duration_s,
+            duration_s=effective_dur,
             viewer=viewer,
             realtime=realtime,
             collision_checker=self.collision_checker if abort_on_collision else None,
@@ -423,12 +435,18 @@ class FixtureTaskCell:
             fix_target_xyz = T_world_fixture_true.translation_m
             fix_target_yaw = T_world_fixture_true.yaw_rad
 
+        use_6dof_grasp = self.arm_type == "6dof" and self._use_grasp_stability
+        speed_cap = 0.65 if use_6dof_grasp else None
+        place_clearance = 0.0005 if use_6dof_grasp else float(self.pp_cfg["place_clearance_m"])
+        close_dur = 0.35 if use_6dof_grasp else 0.25
+        lift_dur = 0.75 if use_6dof_grasp else 0.45
+
         grasp_z = float(self.pp_cfg["table_surface_z_m"]) + float(self.bracket_cfg["half_height_m"]) + float(
             self.bracket_cfg["grasp_z_offset_m"]
         )
         approach_h = float(self.pp_cfg["approach_height_m"])
         lift_h = float(self.pp_cfg["lift_height_m"])
-        place_z = grasp_z + float(self.pp_cfg["place_clearance_m"])
+        place_z = grasp_z + place_clearance
 
         pick_xy = bracket_est.position_world_m[:2]
         pick_yaw = bracket_est.yaw_rad
@@ -466,23 +484,30 @@ class FixtureTaskCell:
         ]
         for wp_xyz, wp_yaw, dur in waypoints_pre_grasp:
             ok, steps, reason = self._move_to_pose(
-                wp_xyz, wp_yaw, dur, abort_on_collision=True, viewer=viewer, realtime=realtime
+                wp_xyz,
+                wp_yaw,
+                dur,
+                abort_on_collision=True,
+                viewer=viewer,
+                realtime=realtime,
+                max_joint_speed_rad_s=speed_cap,
             )
             total_steps += steps
             if not ok:
                 return _abort(reason)
 
-        close_res = self.gripper.close(duration_s=0.25, viewer=viewer, realtime=realtime)
+        close_res = self.gripper.close(duration_s=close_dur, viewer=viewer, realtime=realtime)
         total_steps += close_res.steps_executed
         total_steps += self._step_wait(int(self.pp_cfg["grasp_settle_steps"]), viewer=viewer, realtime=realtime)
 
         ok, steps, reason = self._move_to_pose(
             np.array([pick_xy[0], pick_xy[1], grasp_z + lift_h]),
             pick_yaw,
-            0.45,
+            lift_dur,
             abort_on_collision=True,
             viewer=viewer,
             realtime=realtime,
+            max_joint_speed_rad_s=speed_cap,
         )
         total_steps += steps
         if not ok:
@@ -499,7 +524,13 @@ class FixtureTaskCell:
         ]
         for wp_xyz, wp_yaw, dur in waypoints_place:
             ok, steps, reason = self._move_to_pose(
-                wp_xyz, wp_yaw, dur, abort_on_collision=True, viewer=viewer, realtime=realtime
+                wp_xyz,
+                wp_yaw,
+                dur,
+                abort_on_collision=True,
+                viewer=viewer,
+                realtime=realtime,
+                max_joint_speed_rad_s=speed_cap,
             )
             total_steps += steps
             if not ok:

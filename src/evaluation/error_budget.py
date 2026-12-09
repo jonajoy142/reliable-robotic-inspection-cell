@@ -591,6 +591,7 @@ class FixtureErrorBudgetInstrumentor:
             abort_on_collision: bool = True,
             viewer: Any = None,
             realtime: bool = False,
+            max_joint_speed_rad_s: float | None = None,
         ) -> tuple[bool, int, str]:
             idx = state_flags["move_idx"]
             stage = WAYPOINT_STAGES[idx] if idx < len(WAYPOINT_STAGES) else f"EXTRA_{idx}"
@@ -621,6 +622,7 @@ class FixtureErrorBudgetInstrumentor:
                     abort_on_collision=abort_on_collision,
                     viewer=viewer,
                     realtime=realtime,
+                    max_joint_speed_rad_s=max_joint_speed_rad_s,
                 )
             finally:
                 cell._solve_waypoint = orig_solve  # type: ignore[method-assign] # noqa: SLF001

@@ -1,0 +1,5 @@
+arm_type,condition,in_hand_slip_mean_mm,pick_and_grasp_mean_mm,place_ctrl_mean_mm,release_settle_mean_mm,final_xy_mean_mm,final_xy_max_mm,final_abs_yaw_mean_deg,mean_elapsed_steps,pass_5.0mm,pass_2.0mm,pass_1.0mm,ci95_1.0mm,pass_0.5mm,ci95_0.5mm
+3dof,aligned_yaw,1.3237,0.2967,1.3181,0.8845,2.9734,5.8609,4.919,6346.3,8/10,2/10,0/10,"[0.0, 27.75]",0/10,"[0.0, 27.75]"
+3dof,randomised_yaw,1.4919,1.6382,4.0391,0.8204,5.5944,8.7867,59.6947,7400.0,0/10,0/10,0/10,"[0.0, 27.75]",0/10,"[0.0, 27.75]"
+6dof,aligned_yaw,0.2505,0.0788,0.0559,0.0293,0.1065,0.2139,0.0744,12232.9,10/10,10/10,10/10,"[72.25, 100.0]",10/10,"[72.25, 100.0]"
+6dof,randomised_yaw,0.1871,0.0672,0.1032,0.0737,0.3496,0.8023,0.0758,12935.0,10/10,10/10,10/10,"[72.25, 100.0]",8/10,"[49.02, 94.33]"

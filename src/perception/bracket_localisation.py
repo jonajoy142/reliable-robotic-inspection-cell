@@ -73,11 +73,13 @@ class BracketLocaliser:
         bracket_half_height_m: float = 0.016,
         key_center_bias_m: float = 0.004,
         refine_marker_se2: bool = True,
+        refine_bracket_se2: bool = False,
     ) -> None:
         self.table_surface_z_m = float(table_surface_z_m)
         self.bracket_half_height_m = float(bracket_half_height_m)
         self.key_center_bias_m = float(key_center_bias_m)
         self.refine_marker_se2 = bool(refine_marker_se2)
+        self.refine_bracket_se2 = bool(refine_bracket_se2)
 
     def estimate_bracket_pose(
         self,
@@ -157,6 +159,13 @@ class BracketLocaliser:
         v_mid = 0.5 * (float(np.percentile(v_proj, 2.0)) + float(np.percentile(v_proj, 98.0)))
 
         est_xy = mean_xy + (u_mid - self.key_center_bias_m) * long_axis + v_mid * lat_axis
+        if self.refine_bracket_se2 and datum_detected:
+            est_xy, yaw_rad = self._refine_bracket_pose_se2(
+                frame=frame,
+                init_xy=est_xy,
+                init_yaw=yaw_rad,
+                surface_z_m=z_top,
+            )
         est_z = float(np.median(all_top_pts[:, 2])) - self.bracket_half_height_m
         est_xyz = np.array([float(est_xy[0]), float(est_xy[1]), est_z], dtype=float)
 
@@ -167,7 +176,15 @@ class BracketLocaliser:
             datum_detected=datum_detected,
             pixel_count=int(copper_pts.shape[0]),
             datum_pixel_count=int(datum_pts.shape[0]),
-            reason="RGB-D bracket pose estimated" if datum_detected else "Bracket estimated without datum dot",
+            reason=(
+                "RGB-D bracket pose estimated (SE2 refined)"
+                if (self.refine_bracket_se2 and datum_detected)
+                else (
+                    "RGB-D bracket pose estimated"
+                    if datum_detected
+                    else "Bracket estimated without datum dot"
+                )
+            ),
         )
 
     def estimate_marker_pose(
@@ -303,33 +320,28 @@ class BracketLocaliser:
         sy = 1.0 / (1.0 + np.exp(np.clip((np.abs(ly - cy) - hy) / smooth_m, -40.0, 40.0)))
         return sx * sy
 
-    def _refine_marker_pose_se2(
+    def _project_roi_plane(
         self,
         frame: RGBDFrame,
         init_xy: np.ndarray,
-        init_yaw: float,
+        half_extent_m: float,
         surface_z_m: float,
-    ) -> tuple[np.ndarray, float]:
-        """Refine planar marker ``(x, y, yaw)`` via continuous subpixel template fit.
-
-        Uses ray-plane intersection at the median observed white-plate surface height
-        for immunity to per-pixel depth noise, and jointly fits the full ``60x60 mm``
-        plate, North/South dark borders, and ``+X``/corner green orientation pads.
-        """
+    ) -> tuple[int, int, int, int, np.ndarray, float] | None:
+        """Back-project camera rays for an ROI crop onto the horizontal plane ``z = surface_z_m``."""
         h_img, w_img = frame.rgb.shape[:2]
         intr = frame.intrinsics
         t_c_w = np.linalg.inv(frame.extrinsics.T_world_camera)
         pts_w = np.array(
             [
                 [float(init_xy[0]) + dx, float(init_xy[1]) + dy, surface_z_m, 1.0]
-                for dx in (-0.045, 0.045)
-                for dy in (-0.045, 0.045)
+                for dx in (-half_extent_m, half_extent_m)
+                for dy in (-half_extent_m, half_extent_m)
             ],
             dtype=float,
         )
         pts_c = (t_c_w @ pts_w.T)[:3]
         if np.any(np.abs(pts_c[2]) < 1e-6):
-            return init_xy, init_yaw
+            return None
         us_p = intr.fx * (pts_c[0] / pts_c[2]) + intr.cx
         vs_p = intr.fy * (pts_c[1] / pts_c[2]) + intr.cy
         u0 = max(0, int(np.floor(us_p.min())) - 3)
@@ -337,7 +349,7 @@ class BracketLocaliser:
         v0 = max(0, int(np.floor(vs_p.min())) - 3)
         v1 = min(h_img, int(np.ceil(vs_p.max())) + 4)
         if (u1 - u0) < 10 or (v1 - v0) < 10:
-            return init_xy, init_yaw
+            return None
 
         uu, vv = np.meshgrid(np.arange(u0, u1, dtype=float), np.arange(v0, v1, dtype=float))
         uv = np.column_stack((uu.ravel(), vv.ravel()))
@@ -345,19 +357,130 @@ class BracketLocaliser:
         p1, ok1 = backproject_to_world(uv, d_unit, intr, frame.extrinsics)
         p2, ok2 = backproject_to_world(uv, 2.0 * d_unit, intr, frame.extrinsics)
         if not (np.all(ok1) and np.all(ok2)):
-            return init_xy, init_yaw
+            return None
         cam_o = 2.0 * p1 - p2
         ray_dir = p2 - p1
         if np.any(np.abs(ray_dir[:, 2]) < 1e-6):
-            return init_xy, init_yaw
+            return None
         t_hit = (surface_z_m - cam_o[:, 2]) / ray_dir[:, 2]
         px_xy = (cam_o + t_hit[:, None] * ray_dir)[:, :2]
+        px_scale = abs(float(px_xy[1, 0] - px_xy[0, 0])) + abs(float(px_xy[1, 1] - px_xy[0, 1]))
+        smooth_m = max(0.0008, 0.55 * px_scale)
+        return u0, u1, v0, v1, px_xy, smooth_m
+
+    @staticmethod
+    def _solve_se2_gauss_newton(
+        residual_fn,
+        init_xy: np.ndarray,
+        init_yaw: float,
+    ) -> tuple[np.ndarray, float]:
+        """Run damped Gauss-Newton SE(2) optimisation bounded within +/-15 mm and +/-15 deg."""
+        x = np.array([float(init_xy[0]), float(init_xy[1]), float(init_yaw)], dtype=float)
+        eps = np.array([1e-5, 1e-5, 1e-4], dtype=float)
+        damp = np.diag([1e-4, 1e-4, 1e-7])
+        for _ in range(15):
+            r0 = residual_fn(x)
+            cost0 = 0.5 * float(np.dot(r0, r0))
+            jac = np.empty((r0.size, 3), dtype=float)
+            for j in range(3):
+                xp = x.copy()
+                xp[j] += eps[j]
+                jac[:, j] = (residual_fn(xp) - r0) / eps[j]
+            try:
+                step = -np.linalg.solve(jac.T @ jac + damp, jac.T @ r0)
+            except np.linalg.LinAlgError:
+                break
+            xy_step = float(np.linalg.norm(step[:2]))
+            if xy_step > 0.01:
+                step *= 0.01 / xy_step
+            if abs(float(step[2])) > 0.2:
+                step *= 0.2 / abs(float(step[2]))
+            accepted = False
+            for alpha in (1.0, 0.5, 0.25):
+                x_cand = x + alpha * step
+                r_cand = residual_fn(x_cand)
+                if 0.5 * float(np.dot(r_cand, r_cand)) < cost0:
+                    x = x_cand
+                    accepted = True
+                    break
+            if not accepted:
+                break
+            if float(np.linalg.norm(step[:2])) < 1e-7 and abs(float(step[2])) < 1e-6:
+                break
+
+        dyaw = ((float(x[2]) - float(init_yaw) + math.pi) % (2.0 * math.pi)) - math.pi
+        if float(np.linalg.norm(x[:2] - init_xy)) > 0.015 or abs(math.degrees(dyaw)) > 15.0:
+            return init_xy, init_yaw
+        return x[:2].copy(), ((float(x[2]) + math.pi) % (2.0 * math.pi)) - math.pi
+
+    def _refine_bracket_pose_se2(
+        self,
+        frame: RGBDFrame,
+        init_xy: np.ndarray,
+        init_yaw: float,
+        surface_z_m: float,
+    ) -> tuple[np.ndarray, float]:
+        """Refine planar bracket ``(x, y, yaw)`` via top-surface CAD template alignment."""
+        proj = self._project_roi_plane(frame, init_xy, half_extent_m=0.044, surface_z_m=surface_z_m)
+        if proj is None:
+            return init_xy, init_yaw
+        u0, u1, v0, v1, px_xy, smooth_m = proj
+
+        crop_rgb = frame.rgb[v0:v1, u0:u1].reshape(-1, 3).astype(float) / 255.0
+        r_c, g_c, b_c = crop_rgb[:, 0], crop_rgb[:, 1], crop_rgb[:, 2]
+        copper_ex = np.clip(r_c - 0.5 * (g_c + b_c), 0.0, 1.0)
+        blue_ex = np.clip(b_c - 0.5 * (r_c + g_c), 0.0, 1.0)
+
+        # Exclude lower side-wall perspective pixels using depth-filtered mask weights.
+        uu, vv = np.meshgrid(np.arange(u0, u1, dtype=float), np.arange(v0, v1, dtype=float))
+        uv = np.column_stack((uu.ravel(), vv.ravel()))
+        depths_roi = frame.depth_m[v0:v1, u0:u1].ravel()
+        valid_roi = frame.valid_mask[v0:v1, u0:u1].ravel() & np.isfinite(depths_roi)
+        pts_roi, _ = backproject_to_world(uv, np.where(valid_roi, depths_roi, 1.0), frame.intrinsics, frame.extrinsics)
+        is_side_wall = (
+            valid_roi
+            & (copper_ex > 0.08)
+            & (pts_roi[:, 2] < surface_z_m - 0.005)
+            & (pts_roi[:, 2] > self.table_surface_z_m + 0.006)
+        )
+        weight = np.where(is_side_wall, 0.0, 1.0)
+        c_max = max(0.15, float(np.percentile(copper_ex, 96)))
+        b_max = max(0.12, float(np.percentile(blue_ex, 99)))
+
+        def _residuals(params: np.ndarray) -> np.ndarray:
+            cx, cy, yaw = float(params[0]), float(params[1]), float(params[2])
+            dx_v = px_xy[:, 0] - cx
+            dy_v = px_xy[:, 1] - cy
+            c_y, s_y = math.cos(yaw), math.sin(yaw)
+            lx = c_y * dx_v + s_y * dy_v
+            ly = -s_y * dx_v + c_y * dy_v
+            m_body = self._soft_box_indicator(lx, ly, 0.0, 0.0, 0.022, 0.018, smooth_m)
+            m_key = self._soft_box_indicator(lx, ly, 0.024, 0.0, 0.006, 0.008, smooth_m)
+            m_copper = np.maximum(m_body, m_key)
+            dist_datum = np.hypot(lx - 0.023, ly)
+            m_datum = 1.0 / (1.0 + np.exp(np.clip((dist_datum - 0.0045) / smooth_m, -40.0, 40.0)))
+            pred_c = np.clip(m_copper * (1.0 - m_datum), 0.0, 1.0) * c_max
+            pred_b = m_datum * b_max
+            return np.concatenate((weight * (pred_c - copper_ex), weight * 2.0 * (pred_b - blue_ex)))
+
+        return self._solve_se2_gauss_newton(_residuals, init_xy, init_yaw)
+
+    def _refine_marker_pose_se2(
+        self,
+        frame: RGBDFrame,
+        init_xy: np.ndarray,
+        init_yaw: float,
+        surface_z_m: float,
+    ) -> tuple[np.ndarray, float]:
+        """Refine planar marker ``(x, y, yaw)`` via continuous subpixel template fit."""
+        proj = self._project_roi_plane(frame, init_xy, half_extent_m=0.045, surface_z_m=surface_z_m)
+        if proj is None:
+            return init_xy, init_yaw
+        u0, u1, v0, v1, px_xy, smooth_m = proj
 
         crop_rgb = frame.rgb[v0:v1, u0:u1].reshape(-1, 3).astype(float) / 255.0
         lum = np.mean(crop_rgb, axis=1)
         g_ex = crop_rgb[:, 1] - 0.5 * (crop_rgb[:, 0] + crop_rgb[:, 2])
-        px_scale = abs(float(px_xy[1, 0] - px_xy[0, 0])) + abs(float(px_xy[1, 1] - px_xy[0, 1]))
-        smooth_m = max(0.0008, 0.55 * px_scale)
 
         white_v = float(np.percentile(lum, 92))
         black_v = float(np.percentile(lum, 5))
@@ -387,40 +510,4 @@ class BracketLocaliser:
             pred_g = m_green * g_max
             return np.concatenate((pred_lum - lum, 2.0 * (pred_g - g_ex)))
 
-        x = np.array([float(init_xy[0]), float(init_xy[1]), float(init_yaw)], dtype=float)
-        eps = np.array([1e-5, 1e-5, 1e-4], dtype=float)
-        damp = np.diag([1e-4, 1e-4, 1e-7])
-        for _ in range(15):
-            r0 = _residuals(x)
-            cost0 = 0.5 * float(np.dot(r0, r0))
-            jac = np.empty((r0.size, 3), dtype=float)
-            for j in range(3):
-                xp = x.copy()
-                xp[j] += eps[j]
-                jac[:, j] = (_residuals(xp) - r0) / eps[j]
-            try:
-                step = -np.linalg.solve(jac.T @ jac + damp, jac.T @ r0)
-            except np.linalg.LinAlgError:
-                break
-            xy_step = float(np.linalg.norm(step[:2]))
-            if xy_step > 0.01:
-                step *= 0.01 / xy_step
-            if abs(float(step[2])) > 0.2:
-                step *= 0.2 / abs(float(step[2]))
-            accepted = False
-            for alpha in (1.0, 0.5, 0.25):
-                x_cand = x + alpha * step
-                r_cand = _residuals(x_cand)
-                if 0.5 * float(np.dot(r_cand, r_cand)) < cost0:
-                    x = x_cand
-                    accepted = True
-                    break
-            if not accepted:
-                break
-            if float(np.linalg.norm(step[:2])) < 1e-7 and abs(float(step[2])) < 1e-6:
-                break
-
-        dyaw = ((float(x[2]) - float(init_yaw) + math.pi) % (2.0 * math.pi)) - math.pi
-        if float(np.linalg.norm(x[:2] - init_xy)) > 0.015 or abs(math.degrees(dyaw)) > 15.0:
-            return init_xy, init_yaw
-        return x[:2].copy(), ((float(x[2]) + math.pi) % (2.0 * math.pi)) - math.pi
+        return self._solve_se2_gauss_newton(_residuals, init_xy, init_yaw)
