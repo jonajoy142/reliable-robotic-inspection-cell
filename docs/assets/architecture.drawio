@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="claude">
   <diagram id="arch" name="Architecture">
-    <mxGraphModel dx="1458" dy="930" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="730" background="light-dark(#FFFFFF,#FFFFFF)" math="0" shadow="0">
+    <mxGraphModel dx="1889" dy="930" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="730" background="light-dark(#FFFFFF,#FFFFFF)" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -83,7 +83,8 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="c8" edge="1" parent="1" source="mrk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=block;endFill=1;endSize=6;strokeWidth=1;strokeColor=#000000;fontFamily=Comic Sans MS;fontSize=10;fontColor=#000000;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="gate" value="marker residual (mm)">
-          <mxGeometry relative="1" as="geometry">
+          <mxGeometry relative="1" x="-0.058" y="-27" as="geometry">
+            <mxPoint x="-2" y="9" as="offset" />
             <Array as="points">
               <mxPoint x="455" y="273" />
               <mxPoint x="455" y="230" />
@@ -91,7 +92,8 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="c9" edge="1" parent="1" source="fil" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=block;endFill=1;endSize=6;strokeWidth=1;strokeColor=#000000;fontFamily=Comic Sans MS;fontSize=10;fontColor=#000000;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="gate" value="pose + Σ">
-          <mxGeometry relative="1" as="geometry">
+          <mxGeometry relative="1" x="-0.0161" y="5" as="geometry">
+            <mxPoint as="offset" />
             <Array as="points">
               <mxPoint x="430" y="405" />
               <mxPoint x="430" y="238" />
@@ -241,7 +243,9 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="c33" edge="1" parent="1" source="inj" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=block;endFill=1;endSize=6;strokeWidth=1;strokeColor=#9673a6;dashed=1;dashPattern=6 3;fontFamily=Comic Sans MS;fontSize=10;fontColor=#000000;labelBackgroundColor=#FFFFFF;exitX=0.8838028169014085;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="g3" value="slip · jam">
-          <mxGeometry relative="1" as="geometry" />
+          <mxGeometry relative="1" y="28" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="c34" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=block;endFill=1;endSize=6;strokeWidth=1;strokeColor=#000000;fontFamily=Comic Sans MS;fontSize=10;fontColor=#000000;labelBackgroundColor=#FFFFFF;" value="">
           <mxGeometry relative="1" as="geometry">
