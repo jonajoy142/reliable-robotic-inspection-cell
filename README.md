@@ -10,14 +10,38 @@ A MuJoCo-simulated 6-DOF cell that places a machined bracket into a fixture at s
 ## Architecture
 
 ```mermaid
-flowchart LR
-    P[Perception<br/>RGB-D + SE2 fit] --> E[Fixed-lag filter<br/>sigma, residual]
-    E --> G{EKF Gate}
-    G --> B[Behavior tree<br/>reobserve / recalibrate / regrasp / stop]
-    B --> C[QP + CBF<br/>impedance insertion]
-    C --> T[(Live telemetry<br/>HUD + JSONL)]
-    G --> T
-    B --> T
+flowchart TB
+    subgraph SENSE["Perception and estimation"]
+        direction LR
+        CAM["Overhead RGB-D camera"] --> FIT["SE(2) Gauss-Newton fit<br/>pose + covariance Σ = σr²(JᵀJ)⁻¹"]
+        CAM --> MRK["Reference marker<br/>T_fixture_marker"]
+        FIT --> FIL["Fixed-lag information filter<br/>σ shrinks ~1/√n"]
+    end
+    subgraph DECIDE["Deterministic decision layer (behavior tree)"]
+        direction LR
+        GATE{"Gate<br/>σ ≤ clearance budget?<br/>marker residual ≤ 1 mm?"}
+        GATE -- "noisy / missing" --> REOBS["reobserve (≤3)"]
+        GATE -- "drift" --> RECAL["recalibrate (≤1)"]
+        GATE -- "ok" --> MISSION["Grasp → Transit → Place → Verify"]
+        MISSION -- "missed grasp / slip" --> REGRASP["regrasp / put back (≤1)"]
+        MISSION -- "jam, force, exhausted budget, verify fail" --> STOP(["FAILED_SAFE_STOP"])
+    end
+    subgraph ACT["Safe motion and contact"]
+        direction LR
+        QP["Resolved-rate QP<br/>joint limits + CBF: ḣ + αh ≥ 0"] --> IMP["Impedance insertion<br/>Z force regulation, XY compliance, spiral search"]
+        IMP --> MON["Wrench + slip monitors"]
+    end
+    FIL --> GATE
+    MRK --> GATE
+    REOBS --> CAM
+    RECAL --> CAM
+    REGRASP --> CAM
+    MISSION --> QP
+    MON -- "abort: jam / slip" --> MISSION
+    SENSE -.-> TEL
+    DECIDE -.-> TEL
+    ACT -.-> TEL
+    TEL[("Live telemetry<br/>ring buffer, ANSI HUD, JSONL<br/>tick-synchronised fault injector")]
 ```
 
 ## Headline results (MuJoCo simulation)
@@ -31,6 +55,15 @@ flowchart LR
 | Fault matrix | 6 scenarios: nominal, noise, occlude, slip succeed (3 via recovery); drift and jam end in `FAILED_SAFE_STOP` by design | [BENCHMARKS §5](docs/BENCHMARKS.md) |
 
 Randomised-yaw 0.5 mm placement is 8/10 [49.02, 94.33]; its gain over the previous stage is not statistically separated. See [BENCHMARKS](docs/BENCHMARKS.md) for caveats.
+
+## Error budget: where the millimetres went
+
+Stage-by-stage XY error of the 6-DOF placement, measured against simulator ground truth. Left: the M13 baseline (before any fix) shows the marker-to-fixture chain (1.661 mm) and the place controller (~1.0 mm) dominating. Right: how each fix (Phase A marker SE(2) fit, Phase B payload/controller trim, Phase C grasp/bracket SE(2)) removed them, taking randomised-yaw final XY from 2.86 to 0.35 mm.
+
+![M13 baseline error budget](benchmarks/m14_baseline_error_budget.png)
+![M14 precision progression](benchmarks/m14_phase_c_comparison.png)
+
+Details, CIs and caveats (N = 10 per condition): [BENCHMARKS](docs/BENCHMARKS.md).
 
 ## Quickstart
 

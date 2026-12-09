@@ -17,6 +17,12 @@ MuJoCo simulation only; nothing here is a physical-hardware result. Every number
 | Control | place-controller XY (randomised yaw, mean) | **0.992 → 0.045 mm** | `m14_phase_b_results.json` |
 | End-to-end | final placement XY (randomised yaw, mean; Phase B → C) | **0.869 → 0.350 mm** (max 3.002 → 0.802) | `m14_phase_c_results.json` |
 
+![M13 baseline error budget](../benchmarks/m14_baseline_error_budget.png)
+*Baseline (M13): decomposed XY error budget, stage growth, and place-descend joint error.*
+
+![M14 precision progression](../benchmarks/m14_phase_c_comparison.png)
+*Baseline → Phase A → B → C progression, randomised-yaw attribution, and pass rates (Phase C panel C legend overlaps some bars; exact counts are in the table below).*
+
 Phase C error stages (mean mm, aligned / randomised): in-hand slip 0.251 / 0.187, pick+grasp 0.079 / 0.067, release settle 0.029 / 0.074.
 
 Placement pass rate vs. clearance, 6-DOF (`k/N`, Wilson 95 %):
