@@ -9,40 +9,7 @@ A MuJoCo-simulated 6-DOF cell that places a machined bracket into a fixture at s
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph SENSE["Perception and estimation"]
-        direction LR
-        CAM["Overhead RGB-D camera"] --> FIT["SE(2) Gauss-Newton fit<br/>pose + covariance Σ = σr²(JᵀJ)⁻¹"]
-        CAM --> MRK["Reference marker<br/>T_fixture_marker"]
-        FIT --> FIL["Fixed-lag information filter<br/>σ shrinks ~1/√n"]
-    end
-    subgraph DECIDE["Deterministic decision layer (behavior tree)"]
-        direction LR
-        GATE{"Gate<br/>σ ≤ clearance budget?<br/>marker residual ≤ 1 mm?"}
-        GATE -- "noisy / missing" --> REOBS["reobserve (≤3)"]
-        GATE -- "drift" --> RECAL["recalibrate (≤1)"]
-        GATE -- "ok" --> MISSION["Grasp → Transit → Place → Verify"]
-        MISSION -- "missed grasp / slip" --> REGRASP["regrasp / put back (≤1)"]
-        MISSION -- "jam, force, exhausted budget, verify fail" --> STOP(["FAILED_SAFE_STOP"])
-    end
-    subgraph ACT["Safe motion and contact"]
-        direction LR
-        QP["Resolved-rate QP<br/>joint limits + CBF: ḣ + αh ≥ 0"] --> IMP["Impedance insertion<br/>Z force regulation, XY compliance, spiral search"]
-        IMP --> MON["Wrench + slip monitors"]
-    end
-    FIL --> GATE
-    MRK --> GATE
-    REOBS --> CAM
-    RECAL --> CAM
-    REGRASP --> CAM
-    MISSION --> QP
-    MON -- "abort: jam / slip" --> MISSION
-    SENSE -.-> TEL
-    DECIDE -.-> TEL
-    ACT -.-> TEL
-    TEL[("Live telemetry<br/>ring buffer, ANSI HUD, JSONL<br/>tick-synchronised fault injector")]
-```
+![System architecture](docs/assets/architecture.svg)
 
 ## Headline results (MuJoCo simulation)
 
