@@ -43,3 +43,7 @@ data/
 docs/learning/
 
 MUJOCO_LOG.TXT
+
+# Personal milestone study notes (kept locally, not published)
+docs/M*_REPORT.md
+docs/M12_2_LITERATURE_NOTE.md
