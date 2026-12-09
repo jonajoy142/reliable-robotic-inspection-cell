@@ -2,7 +2,7 @@
 
 Status labels: **Done** (implemented, tested, simulation), **Partial**, **Planned**, **Out of scope**. Everything below is simulation-only unless stated.
 
-## Completed core (176 passing tests)
+## Completed core (189 passing tests)
 
 | Area | Status | Notes |
 |---|---|---|

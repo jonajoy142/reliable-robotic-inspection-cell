@@ -93,5 +93,5 @@ tests/              unit/ integration/ system/    benchmarks/   saved JSON/CSV b
 * **Inspectable:** every decision is a node in a trace; telemetry records the blackboard state that caused it.
 * **Bounded:** each recovery has an explicit budget and a terminal `FAILED_SAFE_STOP`; no policy can loop or act outside the QP/CBF envelope.
 * **Calibrated uncertainty, not a learned score:** σ comes from `Σ = σ_r²(JᵀJ)⁻¹` of the same fit that produces the pose, and gates a physical tolerance (the clearance budget) directly.
-* **Testable:** 176 unit/integration tests run each failure branch deterministically; a learned end-to-end policy would offer neither the branch coverage nor the safety argument.
+* **Testable:** 189 unit/integration tests run each failure branch deterministically; a learned end-to-end policy would offer neither the branch coverage nor the safety argument.
 * **Limits:** the covariance is optimistic (adjacent pixels correlated) and is a *relative* indicator; all evidence is simulation. See [METHODS_AND_SAFETY](METHODS_AND_SAFETY.md) and [ROADMAP](ROADMAP.md).

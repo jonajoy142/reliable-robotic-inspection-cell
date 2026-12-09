@@ -82,7 +82,7 @@ Headless runs of `experiments/run_m22_live_demo.py`; faults injected tick-synchr
 ## 7. Reproduce
 
 ```bash
-python3 -m unittest discover                                   # 176 tests
+python3 -m unittest discover                                   # 189 tests
 python3 tools/wilson_ci.py                                     # CIs from saved M12 results
 python3 experiments/run_m20_covariance_benchmark.py            # §3
 python3 experiments/run_m21_insertion_benchmark.py             # §4
