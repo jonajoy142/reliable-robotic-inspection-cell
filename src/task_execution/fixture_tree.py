@@ -41,6 +41,7 @@ class TreeConfig:
     max_reobserve: int = 3
     max_recalibrate: int = 1
     max_grasp_retries: int = 1
+    max_place_retries: int = 1  # re-grasp + re-place after in-hand slip
 
 
 class FixtureOps(Protocol):
@@ -60,7 +61,12 @@ def _stage(name: str, call, ok_msg_fault: str) -> Action:
         ok, reason = call()
         if ok:
             return Status.SUCCESS
-        bb.set("fault", "missed_grasp" if reason.lower().startswith("missed grasp") else ok_msg_fault)
+        low = reason.lower()
+        fault = ok_msg_fault
+        for prefix, name in (("missed grasp", "missed_grasp"), ("slip", "slip"), ("jam", "jam")):
+            if low.startswith(prefix):
+                fault = name
+        bb.set("fault", fault)
         bb.set("fail_reason", reason)
         return Status.FAILURE
 
@@ -158,6 +164,30 @@ def build_fixture_tree(ops: FixtureOps, cfg: TreeConfig | None = None) -> Node:
             ],
         )
 
+    def place_with_recovery() -> Node:
+        """Slip while placing -> release, re-perceive, re-grasp, re-place (bounded). Jam/force -> safe stop."""
+        return Fallback(
+            "PlaceWithRecovery",
+            [
+                _stage("Place", ops.place, "motion"),
+                Sequence(
+                    "ReplaceSubtree",
+                    [
+                        Condition(
+                            "CanReplace",
+                            lambda bb: bb.get("fault") == "slip" and bb.get("place_retries", 0) < cfg.max_place_retries,
+                        ),
+                        Action("CountReplace", lambda bb: (bb.incr("place_retries"), Status.SUCCESS)[1]),
+                        Action("ReleaseRetreat", _release),
+                        perceive_with_recovery(),
+                        grasp_with_recovery(),
+                        _stage("Transit", ops.transit, "motion"),
+                        _stage("Place", ops.place, "motion"),
+                    ],
+                ),
+            ],
+        )
+
     def _verified(bb):
         ok, reason = ops.verify()
         if not ok:
@@ -173,7 +203,7 @@ def build_fixture_tree(ops: FixtureOps, cfg: TreeConfig | None = None) -> Node:
             perceive_with_recovery(),
             grasp_with_recovery(),
             _stage("Transit", ops.transit, "motion"),
-            _stage("Place", ops.place, "motion"),
+            place_with_recovery(),
             Action("Verify", _verified),
         ],
     )

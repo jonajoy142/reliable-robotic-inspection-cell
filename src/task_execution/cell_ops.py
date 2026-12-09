@@ -12,6 +12,8 @@ import numpy as np
 
 from dataclasses import replace
 
+from manipulation.compliance import CompliantInserter, ContactWrenchMonitor, InsertionConfig, SlipMonitor
+from manipulation.qp_controller import QPControllerConfig, QPTaskController, workspace_box_barriers
 from perception.frames import InspectionFrameTree
 from perception.pose_filter import FixedLagInformationFilter
 from task_execution.fixture_tree import Observation, TreeConfig
@@ -31,10 +33,15 @@ class CellOps:
         marker_offset_obs: int | None = None,
         seed: int = 0,
         lag: int | None = 8,
+        insertion: InsertionConfig | None = None,
+        place_offset_mm=(0.0, 0.0),
+        workspace_m=((0.15, -0.35, 0.352), (0.70, 0.45, 0.60)),
     ) -> None:
         """M20 injection knobs: ``noise_mm``/``noise_yaw_deg`` are the 1-sigma Gaussian sensor noise added
         to each bracket measurement (and declared in the measurement covariance); ``marker_offset_mm`` shifts the
-        marker measurement for the first ``marker_offset_obs`` localisations (None = persistent drift)."""
+        marker measurement for the first ``marker_offset_obs`` localisations (None = persistent drift).
+        M21: passing ``insertion`` replaces the open-loop Place descent with the QP/CBF force-guarded insertion
+        (``insertion.compliant=False`` = stiff baseline); ``place_offset_mm`` injects a fixture-localisation error."""
         self.cell = cell
         self._noise_m = noise_mm / 1000.0
         self._noise_yaw = math.radians(noise_yaw_deg)
@@ -61,6 +68,10 @@ class CellOps:
         self._clr = 0.0005 if p6 else float(c.pp_cfg["place_clearance_m"])
         self._close = 0.35 if p6 else 0.25
         self._lift = 0.75 if p6 else 0.45
+        self._ins_cfg = insertion
+        self._place_offset = np.asarray(place_offset_mm, dtype=float) / 1000.0
+        self._workspace = workspace_m
+        self.insertion = None  # last InsertionResult
         self._grasp_z = float(c.pp_cfg["table_surface_z_m"]) + float(c.bracket_cfg["half_height_m"]) + float(
             c.bracket_cfg["grasp_z_offset_m"]
         )
@@ -150,16 +161,54 @@ class CellOps:
         return self._mv([x, y, self._grasp_z + self._clr + float(pp["approach_height_m"])], self._fix_yaw, float(pp["move_duration_s"]))
 
     def place(self) -> tuple[bool, str]:
+        if self._ins_cfg is None:
+            return self._place_open_loop()
+        return self._place_compliant()
+
+    def _place_open_loop(self) -> tuple[bool, str]:
         c = self.cell
         x, y = self._fix_xyz[:2]
         ok, reason = self._mv([x, y, self._grasp_z + self._clr], self._fix_yaw, 0.50)
         if not ok:
             return False, reason
+        return self._release_and_leave(x, y)
+
+    def _release_and_leave(self, x, y) -> tuple[bool, str]:
+        c = self.cell
         c.gripper.open(duration_s=0.20)
         c._step_wait(int(c.pp_cfg["release_settle_steps"]))  # noqa: SLF001
         self._mv([x, y, self._grasp_z + self._clr + float(c.pp_cfg["approach_height_m"])], self._fix_yaw, 0.40, collide=False)
         c.controller.move_to_rad(c._observe_q, duration_s=0.45)  # noqa: SLF001
         return True, ""
+
+    _FIXTURE_GEOMS = ("fixture_rail_left", "fixture_rail_right", "fixture_rail_back", "fixture_rail_front_pos", "fixture_rail_front_neg")
+
+    def _qp(self) -> QPTaskController:
+        c = self.cell
+        lo, hi = self._workspace
+        return QPTaskController(c.controller, workspace_box_barriers(lo, hi), QPControllerConfig(
+            dq_max_rad_s=self._cap or 1.0))
+
+    def _place_compliant(self) -> tuple[bool, str]:
+        """Hover over the (offset) fixture target, then force-guarded QP descent (M21)."""
+        c = self.cell
+        x, y = self._fix_xyz[:2] + self._place_offset
+        seat_z = self._grasp_z + self._clr
+        ok, reason = self._mv([x, y, seat_z + 0.014], self._fix_yaw, 0.50)
+        if not ok:
+            return False, reason
+        qp = self._qp()
+        wm = ContactWrenchMonitor(c.model, c.data, str(c.bracket_cfg["body_name"]), self._FIXTURE_GEOMS)
+        sm = SlipMonitor(c.model, c.data, c.fk.site_name, str(c.bracket_cfg["body_name"]))
+        ins = CompliantInserter(qp, wm, sm, self._ins_cfg, on_step=self.insertion_hook)
+        self.insertion = res = ins.run(qp.tip(), [x, y, seat_z], self._fix_yaw)
+        if not res.success:
+            tip = qp.tip()
+            qp.move_to([tip[0], tip[1], tip[2] + 0.04], self._fix_yaw)  # retract while still holding
+            return False, res.reason
+        return self._release_and_leave(x, y)
+
+    insertion_hook = None  # test hook: callable(sim_time) invoked every insertion tick
 
     def verify(self) -> tuple[bool, str]:
         c = self.cell

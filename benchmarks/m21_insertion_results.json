@@ -1,0 +1,148 @@
+{
+  "rows": [
+    {
+      "offset_mm": 0.0,
+      "mode": "stiff",
+      "outcome": "SUCCESS",
+      "insertion": "ok",
+      "fail_reason": null,
+      "peak_force_n": 0.0,
+      "peak_lateral_n": 0.0,
+      "peak_slip_mm": 0.043,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": 0.04
+    },
+    {
+      "offset_mm": 0.0,
+      "mode": "compliant",
+      "outcome": "SUCCESS",
+      "insertion": "ok",
+      "fail_reason": null,
+      "peak_force_n": 0.0,
+      "peak_lateral_n": 0.0,
+      "peak_slip_mm": 0.042,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": 0.28
+    },
+    {
+      "offset_mm": 4.0,
+      "mode": "stiff",
+      "outcome": "SUCCESS",
+      "insertion": "ok",
+      "fail_reason": null,
+      "peak_force_n": 0.0,
+      "peak_lateral_n": 0.0,
+      "peak_slip_mm": 0.043,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": 4.06
+    },
+    {
+      "offset_mm": 4.0,
+      "mode": "compliant",
+      "outcome": "SUCCESS",
+      "insertion": "ok",
+      "fail_reason": null,
+      "peak_force_n": 0.0,
+      "peak_lateral_n": 0.0,
+      "peak_slip_mm": 0.042,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": 3.96
+    },
+    {
+      "offset_mm": 7.0,
+      "mode": "stiff",
+      "outcome": "SUCCESS",
+      "insertion": "ok",
+      "fail_reason": null,
+      "peak_force_n": 11.97,
+      "peak_lateral_n": 5.4,
+      "peak_slip_mm": 1.023,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": 4.24
+    },
+    {
+      "offset_mm": 7.0,
+      "mode": "compliant",
+      "outcome": "SUCCESS",
+      "insertion": "ok",
+      "fail_reason": null,
+      "peak_force_n": 6.06,
+      "peak_lateral_n": 2.8,
+      "peak_slip_mm": 0.706,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": 4.08
+    },
+    {
+      "offset_mm": 8.0,
+      "mode": "stiff",
+      "outcome": "FAILED_SAFE_STOP",
+      "insertion": "ok",
+      "fail_reason": "placement outside 5.0 mm gate",
+      "peak_force_n": 12.22,
+      "peak_lateral_n": 7.2,
+      "peak_slip_mm": 1.404,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": 5.26
+    },
+    {
+      "offset_mm": 8.0,
+      "mode": "compliant",
+      "outcome": "SUCCESS",
+      "insertion": "ok",
+      "fail_reason": null,
+      "peak_force_n": 6.63,
+      "peak_lateral_n": 3.56,
+      "peak_slip_mm": 0.864,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": 4.23
+    },
+    {
+      "offset_mm": 10.0,
+      "mode": "stiff",
+      "outcome": "FAILED_SAFE_STOP",
+      "insertion": "jam",
+      "fail_reason": "Jam: stiff descent stalled (peak 18.3 N)",
+      "peak_force_n": 18.25,
+      "peak_lateral_n": 7.72,
+      "peak_slip_mm": 0.545,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": null
+    },
+    {
+      "offset_mm": 10.0,
+      "mode": "compliant",
+      "outcome": "FAILED_SAFE_STOP",
+      "insertion": "force",
+      "fail_reason": "Jam: contact force 12.0 N (lateral 1.2 N) exceeds limit",
+      "peak_force_n": 12.02,
+      "peak_lateral_n": 1.17,
+      "peak_slip_mm": 0.294,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": null
+    },
+    {
+      "offset_mm": 12.0,
+      "mode": "stiff",
+      "outcome": "FAILED_SAFE_STOP",
+      "insertion": "jam",
+      "fail_reason": "Jam: stiff descent stalled (peak 23.0 N)",
+      "peak_force_n": 22.97,
+      "peak_lateral_n": 7.73,
+      "peak_slip_mm": 0.572,
+      "search_radius_mm": 0.0,
+      "xy_error_mm": null
+    },
+    {
+      "offset_mm": 12.0,
+      "mode": "compliant",
+      "outcome": "FAILED_SAFE_STOP",
+      "insertion": "jam",
+      "fail_reason": "Jam: no insertion within 4.0 mm search radius",
+      "peak_force_n": 2.97,
+      "peak_lateral_n": 2.23,
+      "peak_slip_mm": 0.344,
+      "search_radius_mm": 4.0,
+      "xy_error_mm": null
+    }
+  ]
+}
