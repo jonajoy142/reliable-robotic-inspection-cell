@@ -1,0 +1,11 @@
+.git
+.venv
+.venv_cv
+**/__pycache__
+.DS_Store
+datasets
+data
+models
+runs
+*.pt
+MUJOCO_LOG.TXT

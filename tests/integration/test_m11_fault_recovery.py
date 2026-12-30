@@ -10,7 +10,7 @@ _SRC_DIR = Path(__file__).resolve().parents[2] / "src"
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from application import ReliableInspectionRunner  # noqa: E402
+from application import DEFAULT_YOLO_WEIGHTS, ReliableInspectionRunner  # noqa: E402
 from manipulation import FaultConfig, FaultType  # noqa: E402
 from recovery import (  # noqa: E402
     CombinedFaultScenario,
@@ -20,6 +20,7 @@ from recovery import (  # noqa: E402
 )
 
 
+@unittest.skipUnless(DEFAULT_YOLO_WEIGHTS.exists(), "YOLO weights not present")
 class TestM11FaultRecovery(unittest.TestCase):
     """End-to-end M11 checks comparing baseline vs bounded recovery."""
 

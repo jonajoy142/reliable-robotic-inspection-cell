@@ -2,7 +2,7 @@
 
 A MuJoCo-simulated 6-DOF cell that places a machined bracket into a fixture at sub-millimetre tolerance, using calibrated pose uncertainty, a deterministic behavior tree with bounded recovery, a QP/CBF safety envelope and force-guarded insertion. Simulation only; no physical-robot claims.
 
-![tests](https://img.shields.io/badge/tests-201%20passing-brightgreen) ![scope](https://img.shields.io/badge/scope-simulation%20only-blue)
+[![CI](https://github.com/jonajoy142/reliable-robotic-inspection-cell/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jonajoy142/reliable-robotic-inspection-cell/actions/workflows/ci.yml) ![scope](https://img.shields.io/badge/scope-simulation%20only-blue)
 
 ![Demo Video Placeholder](docs/assets/demo_preview.gif)
 <!-- TODO: drop the ~60 s split-screen MuJoCo + HUD capture at docs/assets/demo_preview.gif (the image link above is a placeholder). -->
@@ -37,6 +37,14 @@ Details, CIs and caveats (N = 10 per condition): [BENCHMARKS](docs/BENCHMARKS.md
 ## Quickstart
 
 Run from the repo root. `python3` = the project venv (`.venv_cv`). On macOS the live window needs `mjpython`.
+
+Install with `pip install -e .`, or run the test suite in Docker (headless, same image as CI):
+
+```bash
+docker build -t inspection-cell . && docker run --rm inspection-cell
+```
+
+The trained YOLO and crack-classifier weights are not in the repository; tests that need them are skipped when they are absent.
 
 ```bash
 # --- tests ---
@@ -77,3 +85,7 @@ Scenarios: `nominal`, `noise`, `occlude`, `drift`, `slip`, `jam`. Requires MuJoC
 ## Scope
 
 All results hold only inside this MuJoCo simulation under its simplified optics, contact and noise models. Not validated on hardware; no certified-accuracy or aerospace-process claim is made.
+
+## License
+
+[Apache-2.0](LICENSE). The YOLO localiser depends on [Ultralytics](https://github.com/ultralytics/ultralytics), which is licensed separately under AGPL-3.0; distributing or deploying this project together with it is subject to those terms.

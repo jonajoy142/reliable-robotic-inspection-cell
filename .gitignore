@@ -34,6 +34,7 @@ ros2_ws/log/
 *.engine
 datasets/
 data/
+/runs/
 
 # Logs and temporary outputs
 *.log

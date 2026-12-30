@@ -88,8 +88,9 @@ class TestCompliantInsertion(unittest.TestCase):
         self.assertLessEqual(ops.metrics.xy_error_mm, 1.0)
 
     def test_lateral_misalignment_complies_with_lower_force_than_stiff(self):
-        ops_s, out_s, _, _ = _insert(self.cell, False, 7.0)
-        ops_c, out_c, bb, _ = _insert(self.cell, True, 7.0)
+        # 6 mm: seats on macOS and Linux. At 6.5-7.5 mm success flips with 0.1 mm offset changes and with platform.
+        ops_s, out_s, _, _ = _insert(self.cell, False, 6.0)
+        ops_c, out_c, bb, _ = _insert(self.cell, True, 6.0)
         self.assertEqual(out_c, SUCCESS, bb.get("fail_reason"))
         self.assertTrue(ops_c.insertion.success)
         self.assertLess(ops_c.insertion.peak_force_n, 0.75 * ops_s.insertion.peak_force_n)
@@ -97,7 +98,7 @@ class TestCompliantInsertion(unittest.TestCase):
         self.assertLessEqual(ops_c.metrics.xy_error_mm, 5.0)
 
     def test_jammed_contact_force_aborts_to_safe_stop(self):
-        ops, outcome, bb, trace = _insert(self.cell, True, 7.0, f_abort_n=3.0)  # jammed on a rail: force limit trips
+        ops, outcome, bb, trace = _insert(self.cell, True, 8.0, f_abort_n=3.0)  # jammed on a rail: force limit trips
         self.assertEqual(outcome, SAFE_STOP)
         self.assertEqual(ops.insertion.kind, "force")
         self.assertTrue(bb.get("fail_reason").startswith("Jam"))

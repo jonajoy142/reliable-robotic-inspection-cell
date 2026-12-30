@@ -14,7 +14,7 @@ for _p in (_SRC_DIR, _ROOT_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from application import FixtureTaskCell, ReliableInspectionRunner  # noqa: E402
+from application import DEFAULT_YOLO_WEIGHTS, FixtureTaskCell, ReliableInspectionRunner  # noqa: E402
 from manipulation import (  # noqa: E402
     CollisionChecker,
     ForwardKinematics,
@@ -65,6 +65,7 @@ class Shared6DOFPlatformIntegrationTests(unittest.TestCase):
                 f"Sorting part {name} width {spec.width_m} m exceeds open_width_m",
             )
 
+    @unittest.skipUnless(DEFAULT_YOLO_WEIGHTS.exists(), "YOLO weights not present")
     def test_6dof_task1_defect_sorting_and_pose_relaxation_reachable(self) -> None:
         runner = ReliableInspectionRunner(config_path=_ROOT_DIR / "config" / "sorting_6dof.yaml")
         self.assertEqual(runner.arm_type, "6dof")
