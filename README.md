@@ -20,8 +20,10 @@ Editable source: [docs/assets/architecture.drawio](docs/assets/architecture.draw
 | Fixture-target error (perception) | 1.661 → **0.088 mm** | M14 Phase A, `benchmarks/m14_phase_a_results.json` |
 | 6-DOF placement, aligned, 0.5 mm clearance | **10/10** (Wilson 95 % [72.25, 100]), N = 10 seeds | `benchmarks/m14_phase_c_results.json` |
 | Pose fusion, 0.7 mm noise, 20 seeds | RMS 1.138 → **0.692 mm** (1 → 4 observations) | `benchmarks/m20_covariance_results.json` |
-| Insertion peak force at 7 mm lateral error | 12.0 → **6.1 N** (stiff → compliant; single deterministic run) | `benchmarks/m21_insertion_results.json` |
+| Insertion peak force at 7 mm lateral error | 12.0 → **6.1 N** (stiff → compliant; single deterministic run on macOS; **not robust**, see note) | `benchmarks/m21_insertion_results.json` |
 | Fault matrix | 6 scenarios: nominal, noise, occlude, slip succeed (3 via recovery); drift and jam end in `FAILED_SAFE_STOP` by design | [BENCHMARKS §5](docs/BENCHMARKS.md) |
+
+The 7 mm insertion success is fragile: from about 6 to 7.5 mm the compliant controller succeeds or jams depending on offset changes of a few tenths of a millimetre or less and on the platform, and on Linux it jams at exactly 7 mm, while the stiff baseline seated in every run in that range. The lower peak force held in every run so far; the success did not. See [BENCHMARKS §4](docs/BENCHMARKS.md).
 
 Randomised-yaw 0.5 mm placement is 8/10 [49.02, 94.33]; its gain over the previous stage is not statistically separated. See [BENCHMARKS](docs/BENCHMARKS.md) for caveats.
 
@@ -59,6 +61,7 @@ python3 experiments/run_m22_live_demo.py                                       #
 .venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --scenario jam         # fault: safe stop
 .venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --scenario nominal --cycles 2   # repeat the fixture task
 python3 experiments/run_m21_insertion_benchmark.py                             # stiff vs compliant insertion
+python3 experiments/run_m21_insertion_robustness.py                            # same, success rates over jittered offsets (slow)
 
 # --- Task 2: sorting (pick, inspect, place in PASS / DEFECT bin; separate scene) ---
 .venv_cv/bin/mjpython experiments/run_m22_live_demo.py --viewer --task sorting                 # all 6 parts, seeded, 3 defective

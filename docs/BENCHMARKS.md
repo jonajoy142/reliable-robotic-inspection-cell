@@ -62,6 +62,22 @@ Lateral fixture-localisation error along Y (pocket clearance ±5 mm); success = 
 
 Compliance halves peak contact force in the capture range (12.0 → 6.1 N at 7 mm), recovers the 8 mm case, and aborts at ≤ 12 N instead of grinding into the rails. Nominal (0–4 mm) behaviour is unchanged. Single runs: no confidence intervals are claimed, and the capture boundary is contact-dynamics sensitive.
 
+**Caveat: success from about 6 to 7.5 mm is not robust.** The table above is from macOS. A finer sweep, one run per cell, on macOS and in the Linux Docker image (peak force in N; "jam" = `FAILED_SAFE_STOP` after the search was exhausted):
+
+| Y error | macOS stiff | macOS compliant | Linux stiff | Linux compliant |
+|---|---|---|---|---|
+| 6.0 mm | 6.2 | 3.7 | 8.3 | 3.8 |
+| 6.5 mm | 9.2 | 3.7, **jam** | 11.0 | 3.9, **jam** |
+| 6.8 mm | 11.8 | 5.2, **jam** | 12.3 | 3.5, **jam** |
+| 6.9 mm | 10.8 | 5.8 | 12.3 | 3.6, **jam** |
+| 7.0 mm | 12.0 | 6.1 | 13.5 | 3.0, **jam** |
+| 7.1 mm | 12.3 | 3.6, **jam** | 13.5 | 6.5 |
+| 7.2 mm | 11.0 | 3.6, **jam** | 13.6 | 6.5 |
+| 7.5 mm | 12.1 | 3.1, **jam** | 14.6 | 2.9, **jam** |
+| 8.0 mm | 12.2, outside gate | 6.6 | 15.4, outside gate | 6.5 |
+
+Compliance lowered peak force in every one of these runs, but from 6.5 to 7.5 mm it often jams where the stiff descent seats. Exactly 6.0 mm seats on both platforms, but a macOS trial at Y 5.76 mm with X −0.23 mm also jammed. The 7 mm row therefore supports a force claim, not a success claim. `experiments/run_m21_insertion_robustness.py` measures success rates with Wilson CIs over jittered offsets; its results are not included yet.
+
 ## 5. Fault-injection matrix (M22)
 
 Headless runs of `experiments/run_m22_live_demo.py`; faults injected tick-synchronously at tick 0; asserted by `tests/integration/test_m22_demo_scenarios.py`. One deterministic run each.
@@ -86,5 +102,6 @@ python3 -m unittest discover                                   # 189 tests
 python3 tools/wilson_ci.py                                     # CIs from saved M12 results
 python3 experiments/run_m20_covariance_benchmark.py            # §3
 python3 experiments/run_m21_insertion_benchmark.py             # §4
+python3 experiments/run_m21_insertion_robustness.py            # §4 caveat, success rates (slow)
 python3 experiments/run_m22_live_demo.py --headless --scenario slip --hud   # §5
 ```

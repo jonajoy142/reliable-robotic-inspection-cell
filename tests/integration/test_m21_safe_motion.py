@@ -88,7 +88,8 @@ class TestCompliantInsertion(unittest.TestCase):
         self.assertLessEqual(ops.metrics.xy_error_mm, 1.0)
 
     def test_lateral_misalignment_complies_with_lower_force_than_stiff(self):
-        # 6 mm: seats on macOS and Linux. At 6.5-7.5 mm success flips with 0.1 mm offset changes and with platform.
+        # Exactly 6 mm seats on macOS and Linux, but this is one deterministic point, not a robust region: nearby offsets
+        # can jam (see docs/BENCHMARKS.md section 4 and experiments/run_m21_insertion_robustness.py).
         ops_s, out_s, _, _ = _insert(self.cell, False, 6.0)
         ops_c, out_c, bb, _ = _insert(self.cell, True, 6.0)
         self.assertEqual(out_c, SUCCESS, bb.get("fail_reason"))
